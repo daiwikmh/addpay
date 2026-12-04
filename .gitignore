@@ -1,0 +1,11 @@
+node_modules
+.env
+.env.*
+!.env.example
+dist
+.astro
+contracts/out
+contracts/cache
+contracts/broadcast
+.DS_Store
+contracts/lib

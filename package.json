@@ -1,0 +1,12 @@
+{
+  "name": "rentflow",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "web": "pnpm --filter web dev",
+    "agent": "pnpm --filter agent dev",
+    "setup": "pnpm --filter agent setup",
+    "test": "pnpm -r test",
+    "typecheck": "pnpm -r typecheck"
+  }
+}

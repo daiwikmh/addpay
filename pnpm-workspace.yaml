@@ -1,0 +1,8 @@
+packages:
+  - web
+  - agent
+  - contracts
+  - packages/*
+  - integrations/ens
+  - integrations/uniswap
+  - integrations/bloxchain
