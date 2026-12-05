@@ -1,0 +1,9 @@
+{
+  "name": "contracts",
+  "private": true,
+  "scripts": {
+    "deps": "forge install --no-git foundry-rs/forge-std hashgraph/hedera-forking",
+    "build": "forge build",
+    "test": "forge test -vv"
+  }
+}
