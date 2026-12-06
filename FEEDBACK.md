@@ -2,10 +2,9 @@
 
 Developer feedback from building AddPay (Dec 2026). Each item is something we actually ran into.
 
-Form (the owner submits it):
-- Bloxchain Builder Feedback Form: https://forms.gle/DKkTisEkeEeh7nay7
-
-Link this file (`FEEDBACK.md` at the repo root) in the form.
+- **Repository:** https://github.com/daiwikmh/addpay
+- **This file:** https://github.com/daiwikmh/addpay/blob/main/FEEDBACK.md
+- **Bloxchain Builder Feedback Form:** https://forms.gle/DKkTisEkeEeh7nay7 (submitted by the team with the two links above)
 
 ## Bloxchain Protocol — developer feedback (AddPay)
 
@@ -64,7 +63,7 @@ This feedback comes from building `integrations/bloxchain/`. That package mints 
     - The docs-site deployment page pins clone commit `99beac2d…` but links the catalog file at `4cc77ad7…`.
     - `docs.bloxchain.app/developers` does not list the supported networks inline. We took them from the README and the JSON file.
 11. **The key-handling advice conflicts with every runnable example.** `for-ai-agents` says to store keys in a secret store, "not in `.env` files". The repository's own scripts (`.env.deployment`, `provision-account.ts`) and the getting-started snippets all use env vars. We followed the env-var pattern because the hackathon setup requires it.
-12. **No Hedera.** Our product settles on Hedera testnet, which is not in the catalog. Because of this, the governed Account controls a stand-in payout desk on Base Sepolia rather than the Hedera TaskEscrow. We would use a Hedera EVM declaration if one existed. Bloxchain needs Cancun-level opcodes and ~16.7M gas per transaction (`getting-started.md` §6), and we did not check Hedera against either.
+12. **Network fit.** The catalog decided our chain: we moved the market's escrow and token to Base Sepolia so the governed Account pays out the real escrow earnings on the same chain, instead of controlling a stand-in desk on a second chain. A catalog note listing what an unlisted network needs (Cancun-level opcodes, ~16.7M gas per transaction, `getting-started.md` §6) would help teams check a chain before building on it.
 
 ### Bugs found
 

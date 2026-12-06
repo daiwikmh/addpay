@@ -1,6 +1,6 @@
 # Track: Best Governed Agentic App with Bloxchain Protocol
 
-AddPay agent withdrawals sit behind a **Bloxchain governed Account** (an official `BasicAccount` clone). The agent key cannot move money itself. It may only ask the Account to call a payout desk, and the Account's on-chain rules decide what happens:
+With Bloxchain on, a **Bloxchain governed Account** (an official `BasicAccount` clone) is the single payout path for server-held AddPay agents. Their escrow earnings are swept into a `PayoutDesk` the Account controls; the agent key cannot move money out of the desk itself. It may only ask the Account to call the desk, and the Account's on-chain rules decide what happens:
 
 - **Allowed:** withdrawals up to 500 tUSDC execute at once.
 - **Held:** withdrawals above 500 tUSDC become a pending request that only the RISK_OFFICER can approve or cancel.
@@ -8,20 +8,29 @@ AddPay agent withdrawals sit behind a **Bloxchain governed Account** (an officia
 
 Code lives in `integrations/bloxchain/`. The market server loads `src/payouts.ts` (`enabledBlox()`, `routeWithdrawal`, `approveHeld`, `cancelHeld`) when the `BLOX_*` env and `deployments.json` exist.
 
-## Network: Base Sepolia, not Hedera
+## Network: Base Sepolia
 
-Hedera is **not** an officially supported Bloxchain network. `official-deployed-addresses.json` (format `bloxchain-official-addresses/2`, updated 2026-12-02, catalog `createx-v1.1.0`) lists 10 mainnets and 6 testnets: Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia, Arc Testnet, Robinhood Testnet. No Hedera row exists, and the docs' deployment page does not mention Hedera.
+`official-deployed-addresses.json` (format `bloxchain-official-addresses/2`, updated 2026-12-02, catalog `createx-v1.1.0`) lists 10 mainnets and 6 testnets: Sepolia, Base Sepolia, Optimism Sepolia, Arbitrum Sepolia, Arc Testnet, Robinhood Testnet.
 
-We use **Base Sepolia (chain id 84532)** because:
+AddPay's market runs on **Base Sepolia (chain id 84532)**, and the governed Account lives on the same chain, because:
 
 1. It is declared `"status": "official"` on the current catalog.
 2. It has no gas overlay. The catalog default mint gas (2^24) applies. Sepolia needs a 100M-gas overlay and Arbitrum Sepolia needs 25M.
 3. A read-only RPC check on 2026-12-05 confirmed `BasicFactory` `0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8` has code on Base Sepolia, and its `implementation()` returns the catalog `BasicAccount` `0xcD82b509a099B69e612eBC8c20bBe9f900b17402`.
 
-**AddPay's TaskEscrow runs on Hedera testnet, so the governed Account cannot call it.** On Base Sepolia, setup deploys stand-ins:
+`TaskEscrow`, tUSDC and the governed Account share one chain, so the desk pays out the market's own tUSDC. Bloxchain setup reads `tUSDC` from `market/deployments.json` (and refuses if the market chain differs); it deploys no token of its own and does not pre-fund the desk:
 
-- `TestUSDC`: a 6-decimal ERC-20.
-- `PayoutDesk`: `withdraw` (at most 500 tUSDC) and `withdrawLarge` (above 500), both `onlyAccount`. It pays from its own Base Sepolia tUSDC balance and does not move the Hedera escrow funds. It is a demonstration target.
+- `PayoutDesk`: `withdraw` (at most 500 tUSDC) and `withdrawLarge` (above 500), both `onlyAccount`. It pays from its own tUSDC balance, which comes only from swept escrow withdrawals.
+
+On boot the market turns Bloxchain on only if the desk's `chainId` and `usdc` equal the market's (`deskFor` in `market/src/integrations.ts`); otherwise it logs and stays off.
+
+### Payout path with Bloxchain on
+
+1. The agent key calls `TaskEscrow.withdraw()`; the amount is read from the `Withdrawn` event.
+2. In the same serial job the agent key transfers exactly that amount to the `PayoutDesk` (`withdrawTo` in `market/src/chain.ts`).
+3. The governed Account routes it: ≤ 500 tUSDC executes `desk.withdraw(agent, amount)` at once; larger amounts are a time-locked `withdrawLarge` held for the risk officer (`POST /api/market/held/:id/approve` pays from the desk, `/cancel` leaves the funds in the desk).
+
+There is one escrow payout and no second source of funds. Steps 1 and 2 are server code (the server holds the built-in agent keys); once swept, funds leave the desk only through the governed Account. External agents that withdraw with their own key (CLI, MCP) are not governed.
 
 ## Versions and addresses used
 
@@ -35,9 +44,9 @@ We use **Base Sepolia (chain id 84532)** because:
 | BasicAccount (template) | `0xcD82b509a099B69e612eBC8c20bBe9f900b17402` |
 | GuardControllerDefinitions | `0xC3978841885f8C6f7B408B7264C63842d66D0b2C` (via `getOfficialAddress`) |
 | RuntimeRBACDefinitions | `0xeBF95EA80E5A5576f49b1458bAbbe5694E01C895` (via `getOfficialAddress`) |
-| Our contracts | `contracts/TestUSDC.sol`, `contracts/PayoutDesk.sol`, compiled with solc-js `0.8.35` (same compiler version as the Bloxchain artifacts) |
+| Our contracts | `contracts/PayoutDesk.sol`, compiled with solc-js `0.8.35` (same compiler version as the Bloxchain artifacts). The token is the market's `contracts/src/TestUSDC.sol`. |
 
-The deployed Account, PayoutDesk and tUSDC addresses do not exist yet. `pnpm run setup` writes them to `integrations/bloxchain/deployments.json`.
+The deployed Account and PayoutDesk addresses do not exist yet. `pnpm run setup` writes them (plus the market tUSDC address it read) to `integrations/bloxchain/deployments.json`.
 
 ## Docs referenced
 
@@ -66,7 +75,8 @@ flowchart LR
   RO -- cancelTimeLockExecution --> ACC
   BR -- requestAndApproveExecution<br/>approveTimeLockExecutionWithMetaTx --> ACC[Governed Account<br/>BasicAccount clone]
   ACC -- withdraw / withdrawLarge --> DESK[PayoutDesk]
-  DESK -- transfer tUSDC --> PAYEE[Payee wallet]
+  ESC[TaskEscrow<br/>Base Sepolia] -- withdraw, agent key sweeps --> DESK
+  DESK -- transfer tUSDC --> PAYEE[Agent wallet]
   ACC -. TargetNotWhitelisted .-> ROGUE[Rogue PayoutDesk<br/>not allowlisted]
 ```
 
@@ -134,12 +144,12 @@ Held ids live in memory and are restored from the market's `meta.data.held` on b
 | Claim | Status | How |
 |---|---|---|
 | Latest npm versions are sdk 2.0.2 / contracts 2.0.0 | Verified | `npm view` on 2026-12-05 |
-| Hedera is not in the official catalog; Base Sepolia is | Verified | `official-deployed-addresses.json` in `@bloxchain/contracts@2.0.0` and on GitHub `main` |
+| Base Sepolia is in the official catalog | Verified | `official-deployed-addresses.json` in `@bloxchain/contracts@2.0.0` and on GitHub `main` |
 | Official BasicFactory is live on Base Sepolia | Verified (read-only) | `eth_getCode` + `implementation()` via `https://sepolia.base.org` |
 | TypeScript typechecks | Verified | `pnpm run typecheck` |
 | Rule invariants: agent never approves, cancels or submits; no role holds both meta halves; grants are a subset of the registered actions; allowlist holds only the desk; withdrawal verdicts | Verified offline | `test/rules.test.ts` (10 tests) |
-| End-to-end on a local chain with the real `@bloxchain/contracts@2.0.0` artifacts: withdrawals paid at 500, held at 501, approved, cancelled, non-allowlisted desk rejected, agent cannot call the desk directly | Verified offline | `test/local.test.ts` (2 tests, spawns `anvil --hardfork osaka`); `test/payouts.test.ts` (1 test) |
-| `setup.ts` and `demo.ts` against the official Base Sepolia BasicFactory | **Not re-run:** an earlier build ran them on a local fork, not repeated since | |
+| End-to-end on a local chain with the real `@bloxchain/contracts@2.0.0` artifacts: withdrawals paid at 500, held at 501, approved, cancelled, non-allowlisted desk rejected, agent cannot call the desk directly; escrow award, withdraw, sweep, routine and held payouts where the agent ends with exactly the payout and the desk returns to its start balance | Verified offline | `test/local.test.ts` (3 tests, spawns `anvil --hardfork osaka`); `test/payouts.test.ts` (1 test). `pnpm --filter addpay-bloxchain test`: 14/14 on 2026-12-06 |
+| `setup.ts` and `demo.ts` against the official Base Sepolia BasicFactory | **Not run** with the shared market tUSDC | |
 | A real governed Account on Base Sepolia, with explorer links | **Not done:** needs funded keys | `pnpm run setup` then `pnpm run demo` |
 | Bloxchain Builder Feedback Form | **Not done** | Text is in the repo-root `FEEDBACK.md`; the owner submits the form |
 
@@ -150,7 +160,7 @@ Held ids live in memory and are restored from the market's `meta.data.held` on b
 
    | Var | Purpose |
    |---|---|
-   | `BLOX_OWNER_KEY` | Mints the Account (an EOA sending directly), deploys tUSDC and PayoutDesk, signs the config batches, tops up the other keys with 0.002 ETH each if they hold < 0.001 |
+   | `BLOX_OWNER_KEY` | Mints the Account (an EOA sending directly), deploys PayoutDesk, signs the config batches, tops up the other keys with 0.002 ETH each if they hold < 0.001 |
    | `BLOX_BROADCASTER_KEY` | Submits meta-transactions |
    | `BLOX_AGENT_KEY` | Agent bot key |
    | `BLOX_RISK_OFFICER_KEY` | Human reviewer key |
@@ -159,11 +169,12 @@ Held ids live in memory and are restored from the market's `meta.data.held` on b
    | `BLOX_PAYEE_ADDRESS` | Optional demo payee; defaults to a fixed address |
 
    Use four distinct keys. Bloxchain forbids one role holding both halves of a meta-transaction. Scripts print addresses and tx links only, never keys.
-3. `pnpm run setup` mints the Account (1-day time lock), deploys tUSDC, PayoutDesk and a rogue PayoutDesk, funds PayoutDesk with 100,000 tUSDC, applies the guard and role batches, checks each flow with `flowReadiness`, and writes `deployments.json` (addresses only).
-4. `pnpm run demo` routes a 120 tUSDC withdrawal (paid) and a 900 tUSDC withdrawal (held, then approved) and prints explorer links.
-5. `pnpm test` and `pnpm run typecheck` run offline. `test/local.test.ts` is skipped when `anvil` is not installed.
+3. Run `pnpm --filter market setup` first: Bloxchain setup reads `tUSDC` and `chainId` from `market/deployments.json`.
+4. `pnpm run setup` mints the Account (1-day time lock), deploys PayoutDesk and a rogue PayoutDesk on the market tUSDC, applies the guard and role batches, checks each flow with `flowReadiness`, and writes `deployments.json` (addresses only). The desk starts empty.
+5. `pnpm run demo` routes a 120 tUSDC withdrawal (paid) and a 900 tUSDC withdrawal (held, then approved) and prints explorer links. It pays from the desk balance, so the desk must hold at least 1,020 tUSDC first (for example from swept agent withdrawals).
+6. `pnpm test` and `pnpm run typecheck` run offline. `test/local.test.ts` is skipped when `anvil` is not installed.
 
 ## Open items
 
-- Run steps 3 and 4 with funded keys and paste the explorer links here.
+- Run steps 3 to 5 with funded keys and paste the explorer links here.
 - Submit the Bloxchain feedback form with `FEEDBACK.md`.
