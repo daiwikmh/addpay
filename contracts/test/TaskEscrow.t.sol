@@ -21,7 +21,7 @@ contract TaskEscrowTest is Test {
         vm.etch(address(0x167), address(new MockHTS()).code);
         usdc = new MockToken(address(this), address(this));
         usdc.mint(requester, 1_000_000e6);
-        escrow = new TaskEscrow(address(usdc), treasury, arbiter);
+        escrow = new TaskEscrow(address(usdc), treasury, arbiter, 0);
         escrow.init();
         vm.prank(requester);
         usdc.approve(address(escrow), type(uint256).max);
@@ -45,15 +45,15 @@ contract TaskEscrowTest is Test {
 
     function test_constructorZeroAddress() public {
         vm.expectRevert(TaskEscrow.ZeroAddress.selector);
-        new TaskEscrow(address(0), treasury, arbiter);
+        new TaskEscrow(address(0), treasury, arbiter, 0);
         vm.expectRevert(TaskEscrow.ZeroAddress.selector);
-        new TaskEscrow(address(usdc), address(0), arbiter);
+        new TaskEscrow(address(usdc), address(0), arbiter, 0);
         vm.expectRevert(TaskEscrow.ZeroAddress.selector);
-        new TaskEscrow(address(usdc), treasury, address(0));
+        new TaskEscrow(address(usdc), treasury, address(0), 0);
     }
 
     function test_initOnlyOwnerOnce() public {
-        TaskEscrow e = new TaskEscrow(address(usdc), treasury, arbiter);
+        TaskEscrow e = new TaskEscrow(address(usdc), treasury, arbiter, 0);
         vm.prank(alice);
         vm.expectRevert(TaskEscrow.Unauthorized.selector);
         e.init();
@@ -444,5 +444,122 @@ contract TaskEscrowTest is Test {
         assertEq(escrow.claimable(alice), reward - fee);
         assertEq(escrow.claimable(treasury), fee);
         assertEq(escrow.claimable(alice) + escrow.claimable(treasury), reward);
+    }
+
+    uint256 internal constant BOND = 5e6;
+
+    function _bonded() internal returns (TaskEscrow e, uint256 id) {
+        e = new TaskEscrow(address(usdc), treasury, arbiter, BOND);
+        e.init();
+        address[3] memory users = [requester, alice, bob];
+        for (uint256 i; i < users.length; i++) {
+            if (users[i] != requester) usdc.mint(users[i], BOND);
+            vm.prank(users[i]);
+            usdc.approve(address(e), type(uint256).max);
+        }
+        vm.prank(requester);
+        id = e.post(REWARD, commitDl, reviewDl, keccak256("spec"));
+        vm.prank(alice);
+        e.commit(id, bytes32(uint256(1)));
+        vm.prank(bob);
+        e.commit(id, bytes32(uint256(2)));
+    }
+
+    function _assertBondsBack(TaskEscrow e) internal view {
+        assertEq(e.bonded(), 0);
+        assertEq(
+            usdc.balanceOf(address(e)),
+            e.claimable(alice) + e.claimable(bob) + e.claimable(requester) + e.claimable(treasury)
+        );
+    }
+
+    function test_bondPulledOnCommit() public {
+        (TaskEscrow e,) = _bonded();
+        assertEq(e.BOND(), BOND);
+        assertEq(usdc.balanceOf(alice), 0);
+        assertEq(usdc.balanceOf(bob), 0);
+        assertEq(e.bonded(), 2 * BOND);
+        assertEq(usdc.balanceOf(address(e)), REWARD + 2 * BOND);
+    }
+
+    function test_bondCommitWithoutAllowance() public {
+        TaskEscrow e = new TaskEscrow(address(usdc), treasury, arbiter, BOND);
+        e.init();
+        vm.startPrank(requester);
+        usdc.approve(address(e), REWARD);
+        uint256 id = e.post(REWARD, commitDl, reviewDl, 0);
+        vm.stopPrank();
+        usdc.mint(alice, BOND);
+        vm.prank(alice);
+        vm.expectRevert();
+        e.commit(id, bytes32(uint256(1)));
+        assertEq(e.bonded(), 0);
+        assertEq(e.committers(id).length, 0);
+    }
+
+    function test_bondReturnedOnAward() public {
+        (TaskEscrow e, uint256 id) = _bonded();
+        vm.prank(requester);
+        e.award(id, alice);
+        assertEq(e.claimable(alice), 980e6 + BOND);
+        assertEq(e.claimable(bob), BOND);
+        assertEq(e.claimable(treasury), 20e6);
+        _assertBondsBack(e);
+    }
+
+    function test_bondReturnedOnArbitrate() public {
+        (TaskEscrow e, uint256 id) = _bonded();
+        vm.warp(reviewDl);
+        vm.prank(arbiter);
+        e.arbitrate(id, bob);
+        assertEq(e.claimable(alice), BOND);
+        assertEq(e.claimable(bob), 980e6 + BOND);
+        _assertBondsBack(e);
+    }
+
+    function test_bondReturnedOnArbitrateRefund() public {
+        (TaskEscrow e, uint256 id) = _bonded();
+        vm.warp(reviewDl);
+        vm.prank(arbiter);
+        e.arbitrate(id, address(0));
+        assertEq(e.claimable(requester), REWARD);
+        assertEq(e.claimable(alice), BOND);
+        assertEq(e.claimable(bob), BOND);
+        _assertBondsBack(e);
+    }
+
+    function test_bondReturnedOnRefundStale() public {
+        (TaskEscrow e, uint256 id) = _bonded();
+        vm.warp(reviewDl + e.ARBITER_GRACE());
+        e.refundStale(id);
+        assertEq(e.claimable(requester), REWARD);
+        assertEq(e.claimable(alice), BOND);
+        assertEq(e.claimable(bob), BOND);
+        _assertBondsBack(e);
+    }
+
+    function test_bondWithdrawEmptiesEscrow() public {
+        (TaskEscrow e, uint256 id) = _bonded();
+        vm.prank(requester);
+        e.award(id, alice);
+        address[3] memory users = [alice, bob, treasury];
+        for (uint256 i; i < users.length; i++) {
+            vm.prank(users[i]);
+            e.withdraw();
+        }
+        assertEq(usdc.balanceOf(bob), BOND);
+        assertEq(usdc.balanceOf(alice), 980e6 + BOND);
+        assertEq(usdc.balanceOf(address(e)), 0);
+    }
+
+    function test_bondZeroPullsNothing() public {
+        uint256 id = _post();
+        _commit(id, alice);
+        assertEq(escrow.BOND(), 0);
+        assertEq(escrow.bonded(), 0);
+        assertEq(usdc.balanceOf(address(escrow)), REWARD);
+        vm.prank(requester);
+        escrow.award(id, alice);
+        assertEq(escrow.claimable(alice), 980e6);
     }
 }

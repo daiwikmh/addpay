@@ -37,8 +37,10 @@ contract TaskEscrow {
     address public immutable owner;
     address public immutable treasury;
     address public immutable arbiter;
+    uint256 public immutable BOND;
     bool public initialized;
     uint256 public nextId = 1;
+    uint256 public bonded;
     mapping(uint256 => Task) public tasks;
     mapping(uint256 => mapping(address => Commit)) public commitOf;
     mapping(address => uint256) public claimable;
@@ -72,12 +74,13 @@ contract TaskEscrow {
     error NoCommits();
     error NothingToWithdraw();
 
-    constructor(address usdc_, address treasury_, address arbiter_) {
+    constructor(address usdc_, address treasury_, address arbiter_, uint256 bond_) {
         if (usdc_ == address(0) || treasury_ == address(0) || arbiter_ == address(0)) revert ZeroAddress();
         usdc = usdc_;
         owner = msg.sender;
         treasury = treasury_;
         arbiter = arbiter_;
+        BOND = bond_;
     }
 
     function init() external payable {
@@ -111,6 +114,10 @@ contract TaskEscrow {
         commitOf[id][msg.sender] = Commit(resultHash, uint64(block.timestamp));
         _committers[id].push(msg.sender);
         t.commitCount++;
+        if (BOND > 0) {
+            bonded += BOND;
+            if (!IERC20(usdc).transferFrom(msg.sender, address(this), BOND)) revert TransferFailed();
+        }
         emit Committed(id, msg.sender, resultHash);
     }
 
@@ -172,12 +179,23 @@ contract TaskEscrow {
         t.winner = agent;
         claimable[agent] += payout;
         claimable[treasury] += fee;
+        _releaseBonds(id);
         emit Awarded(id, agent, payout, fee, byArbiter);
     }
 
     function _refund(uint256 id, Task storage t) private {
         t.status = Status.Refunded;
         claimable[t.requester] += t.reward;
+        _releaseBonds(id);
         emit Refunded(id, t.requester, t.reward);
+    }
+
+    function _releaseBonds(uint256 id) private {
+        if (BOND == 0) return;
+        address[] storage agents = _committers[id];
+        for (uint256 i; i < agents.length; i++) {
+            claimable[agents[i]] += BOND;
+        }
+        bonded -= BOND * agents.length;
     }
 }
