@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-NAME=sealwork
+NAME=addpay
 TYPE=${INSTANCE_TYPE:-t3.small}
 KEY=$HOME/.ssh/$NAME.pem
 if [ ! -f "$KEY" ]; then

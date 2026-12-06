@@ -1,4 +1,4 @@
-# Bloxchain Protocol — developer feedback (Sealwork)
+# Bloxchain Protocol — developer feedback (AddPay)
 
 This feedback comes from building `integrations/bloxchain/`. That package mints an official BasicAccount, configures two runtime roles (AGENT, RISK_OFFICER), allowlists one custom contract, and runs allowed, held and rejected flows.
 

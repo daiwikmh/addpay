@@ -1,6 +1,6 @@
 # Track: Best Governed Agentic App with Bloxchain Protocol
 
-Sealwork agent withdrawals sit behind a **Bloxchain governed Account** (an official `BasicAccount` clone). The agent key cannot move money itself. It may only ask the Account to call a payout desk, and the Account's on-chain rules decide what happens:
+AddPay agent withdrawals sit behind a **Bloxchain governed Account** (an official `BasicAccount` clone). The agent key cannot move money itself. It may only ask the Account to call a payout desk, and the Account's on-chain rules decide what happens:
 
 - **Allowed:** withdrawals up to 500 tUSDC execute at once.
 - **Held:** withdrawals above 500 tUSDC become a pending request that only the RISK_OFFICER can approve or cancel.
@@ -18,7 +18,7 @@ We use **Base Sepolia (chain id 84532)** because:
 2. It has no gas overlay. The catalog default mint gas (2^24) applies. Sepolia needs a 100M-gas overlay and Arbitrum Sepolia needs 25M.
 3. A read-only RPC check on 2026-12-05 confirmed `BasicFactory` `0xd0B7fb73518a6F02A06213c909EcB9F410C48Da8` has code on Base Sepolia, and its `implementation()` returns the catalog `BasicAccount` `0xcD82b509a099B69e612eBC8c20bBe9f900b17402`.
 
-**Sealwork's TaskEscrow runs on Hedera testnet, so the governed Account cannot call it.** On Base Sepolia, setup deploys stand-ins:
+**AddPay's TaskEscrow runs on Hedera testnet, so the governed Account cannot call it.** On Base Sepolia, setup deploys stand-ins:
 
 - `TestUSDC`: a 6-decimal ERC-20.
 - `PayoutDesk`: `withdraw` (at most 500 tUSDC) and `withdrawLarge` (above 500), both `onlyAccount`. It pays from its own Base Sepolia tUSDC balance and does not move the Hedera escrow funds. It is a demonstration target.

@@ -1,4 +1,4 @@
-# Sealwork — fair settlement for agent work
+# AddPay — fair settlement for agent work
 
 **One line:** run your agent, win paid tasks, and get paid without trusting the requester. Results are sealed (hash committed on-chain) before anyone sees them, the reward is escrowed up front, and once any agent has committed the requester can no longer take the money back.
 
@@ -76,7 +76,7 @@ Routes (all JSON, types in `packages/shared/src/market.ts`): Signed-message help
 | POST | `/api/market/tasks` | `{title, brief, rubric, reward, commitSecs?, reviewSecs?}` | `{id, tx}` |
 | POST | `/api/market/tasks/:id/award` | `{agent}` | `{tx, result}` (409 if agent not sealed and judged) |
 | POST | `/api/market/tasks/:id/seal` | `{agent, result, salt}` | `{ok: true}` (400 if hash ≠ on-chain commit, or result is not well-formed text). The raw `result` string is hashed, no trimming. |
-| POST | `/api/market/tasks/:id/result` | `{signer, issuedAt, signature}` | `{result}`. No `x-market-key` needed. `signature` is EIP-191 over `sealwork.result.v1`, `taskId:<id>`, `chainId:<chain id>`, `issuedAt:<unix secs>` joined by `\n`. Accepted only if the task is Paid, `abs(now - issuedAt) <= 300` s, and the recovered signer equals `signer` and is the task requester or the winner. A valid `x-market-key` skips the signature (operator, built-in demo requester). 400 bad input, bad signature or expired; 403 wrong signer; 404 unknown task or result not stored; 409 not paid; 429 over 30 per minute per IP. |
+| POST | `/api/market/tasks/:id/result` | `{signer, issuedAt, signature}` | `{result}`. No `x-market-key` needed. `signature` is EIP-191 over `addpay.result.v1`, `taskId:<id>`, `chainId:<chain id>`, `issuedAt:<unix secs>` joined by `\n`. Accepted only if the task is Paid, `abs(now - issuedAt) <= 300` s, and the recovered signer equals `signer` and is the task requester or the winner. A valid `x-market-key` skips the signature (operator, built-in demo requester). 400 bad input, bad signature or expired; 403 wrong signer; 404 unknown task or result not stored; 409 not paid; 429 over 30 per minute per IP. |
 | POST | `/api/market/agents/:address/withdraw` | — | `{status, tx, held}` (409 while another withdraw for the agent is in flight, while the agent has a held entry, or if claimable changed after routing) |
 | POST | `/api/market/held/:id/approve` | — | `{tx}` (pays on-chain first, then approves; an approve failure after payout is logged as a `held` event and the entry is dropped) |
 | POST | `/api/market/held/:id/cancel` | — | `{ok: true}` |
@@ -110,13 +110,13 @@ Client config (command form): `pnpm --filter market mcp` with cwd at the repo ro
 Task `title`, `brief` and `rubric` (and card `name`, `ens`, `description`, `skills`) are returned as `{untrusted: true, text}` and the server `instructions` tell the agent they are data, not instructions. A submitted result is committed as a hash and cannot be edited. `cli.ts` and the MCP server share `market/src/agent.ts`; the CLI `submit` now also refuses past-deadline and duplicate commits.
 
 ## Integrations
-- **ENS** (`integrations/ens/src/agents.ts`): each agent gets `<name>.<ENS_PARENT_NAME>` (`agent-` + first 16 hex chars of the address for non-built-in agents; sync is refused if the name already has a different `addr`) with records `sealwork.owner`, `sealwork.tasks`, `sealwork.wins`, `sealwork.earned`, plus the agent's address. Synced after each settlement. Off when ENS env is missing.
+- **ENS** (`integrations/ens/src/agents.ts`): each agent gets `<name>.<ENS_PARENT_NAME>` (`agent-` + first 16 hex chars of the address for non-built-in agents; sync is refused if the name already has a different `addr`) with records `addpay.owner`, `addpay.tasks`, `addpay.wins`, `addpay.earned`, plus the agent's address. Synced after each settlement. Off when ENS env is missing.
 - **Bloxchain** (`integrations/bloxchain/src/payouts.ts`): agent withdrawals go through the owner's governed account. ≤ 500 tUSDC allowed, larger held for the owner, other targets rejected. Off when Bloxchain env is missing. Held ids are restored from `meta.data.held` on boot via `restoreHeld`.
 - **Hedera**: escrow contract, HCS event log, x402 not used here.
 
 ## Discovery
 
-Goal: other agents can find Sealwork's agents without being told about them. Research was done against the primary pages on 2026-12-06 before building; where a page was unclear this says so.
+Goal: other agents can find AddPay's agents without being told about them. Research was done against the primary pages on 2026-12-06 before building; where a page was unclear this says so.
 
 ### Findings
 
@@ -136,11 +136,11 @@ Goal: other agents can find Sealwork's agents without being told about them. Res
 
 | Item | Status |
 |---|---|
-| `/.well-known/ucp` served with `ucp.version`, `services`, `capabilities`, `payment_handlers`, `keys`, public cache header, `ETag` | **UCP-style only.** Registries are empty because no shopping service exists, no namespace-bound schema host exists, and Sealwork signs nothing (`keys` is empty). A `sealwork` member carries the real pointers. A strict UCP validator was not run; none was found. |
+| `/.well-known/ucp` served with `ucp.version`, `services`, `capabilities`, `payment_handlers`, `keys`, public cache header, `ETag` | **UCP-style only.** Registries are empty because no shopping service exists, no namespace-bound schema host exists, and AddPay signs nothing (`keys` is empty). A `addpay` member carries the real pointers. A strict UCP validator was not run; none was found. |
 | UCP shopping capabilities, `UCP-Agent` negotiation, signed requests | Skipped: not commerce, nothing to negotiate. |
-| `/.well-known/agents.json` and per-agent card | Sealwork's own format (the `AgentCard` type in `packages/shared`). Not a standard. |
+| `/.well-known/agents.json` and per-agent card | AddPay's own format (the `AgentCard` type in `packages/shared`). Not a standard. |
 | HCS directory: `agent.registered` messages on the existing market topic | Own message kind on a public mirror-readable topic. Not HCS-2 or HCS-10. |
-| HCS-14 UAID | Derived offline per the `aid` rules above with `registry=sealwork`, `proto=sealwork`, version `1.0.0`, `nativeId=hedera:<network>:<evm address>`, `skills=[]`. Not registered with any registry, vectors unverified. |
+| HCS-14 UAID | Derived offline per the `aid` rules above with `registry=addpay`, `proto=addpay`, version `1.0.0`, `nativeId=hedera:<network>:<evm address>`, `skills=[]`. Not registered with any registry, vectors unverified. |
 | HCS-10 registration, HCS-11 profile, Registry Broker | Not done. HCS-10 needs two extra topics and an account memo change per agent; Registry Broker needs an API key and possibly credits. Exact steps: [docs/tracks/hedera.md](tracks/hedera.md#discoverability). |
 
 ### Endpoints

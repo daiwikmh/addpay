@@ -1,6 +1,6 @@
 # ENS track: "Best Integration of AI Agents with ENSv2"
 
-Code: `integrations/ens/` (TypeScript, viem). Workspace package `sealwork-ens`.
+Code: `integrations/ens/` (TypeScript, viem). Workspace package `addpay-ens`.
 
 ## ENSv2 on Sepolia (checked 2026-12-05)
 
@@ -9,7 +9,7 @@ ENSv2 is live on Sepolia, so this integration targets ENSv2. It does not use v1 
 - The Universal Resolver proxy `0xeEeE…EeEe` points at `ManagedUniversalResolverProxy` `0x6d80…e6F1`. That proxy answers `isENSv2() == true` and `ROOT_REGISTRY() == 0xB458…c43f`. These were read live through a public Sepolia RPC.
 - `RootRegistry.getSubregistry("eth")` returns `0xD4eB…A8B4`, which is the ETHRegistry listed in the docs.
 - The contracts-v2 Sepolia deployment is dated 2026-10-01 (commit `07e55a05`). The contract source I read is from that commit.
-- The parent name (`ENS_PARENT_NAME`, example `sealwork.eth`) has to be registered to the owner key by hand. It is not registered by this repo.
+- The parent name (`ENS_PARENT_NAME`, example `addpay.eth`) has to be registered to the owner key by hand. It is not registered by this repo.
 
 The track's delegation requirement is met with **ENSv2 Enhanced Access Control** on a per-account `PermissionedResolver` and a `UserRegistry`.
 
@@ -18,7 +18,7 @@ The track's delegation requirement is met with **ENSv2 Enhanced Access Control**
 | File | Purpose |
 |---|---|
 | `src/records.ts` | Pure functions: key lists, DNS encoding, ERC-7930 (`erc7930`, `registryId`, `registrationKey`, `paymentPreference`), `agentTexts(card)`, `planWrites` (diffs current vs desired), `addrConflict` |
-| `src/ens.ts` | `syncSealworkAgent(card)`, `readProfile(name)`, one-call multicall read through the Universal Resolver, env and client helpers |
+| `src/ens.ts` | `syncAddPayAgent(card)`, `readProfile(name)`, one-call multicall read through the Universal Resolver, env and client helpers |
 | `src/discover.ts` | `resolveAgent(nameOrAddress)` and `listAgents(parent)` |
 | `src/agents.ts` | `enabledEns()`, `syncAgent(card or old record)` (never throws), re-exports `resolveAgent`, `listAgents`; what `market/` loads |
 | `scripts/register.ts` | One-time owner setup and grants (`pnpm register [registry/id ...]`) |
@@ -37,12 +37,12 @@ The track's delegation requirement is met with **ENSv2 Enhanced Access Control**
 
 | Spec | Status | What |
 |---|---|---|
-| ENSIP-26 | Implemented | `agent-context` (Markdown: name, description, endpoints, skills, owner; written only when the description is non-empty). `agent-endpoint[web]` = `card.url`, `agent-endpoint[mcp]` = `endpoints.mcp`. The spec lists `mcp`, `a2a`, `web` and allows other protocol values, so `agent-endpoint[api]` = `endpoints.api` and `agent-endpoint[card]` = `endpoints.card` are extensions. `a2a` is not written because nothing shows that `endpoints.card` is an A2A endpoint. The spec has no skills key, so skills go into `agent-context` and `sealwork.skills`. |
+| ENSIP-26 | Implemented | `agent-context` (Markdown: name, description, endpoints, skills, owner; written only when the description is non-empty). `agent-endpoint[web]` = `card.url`, `agent-endpoint[mcp]` = `endpoints.mcp`. The spec lists `mcp`, `a2a`, `web` and allows other protocol values, so `agent-endpoint[api]` = `endpoints.api` and `agent-endpoint[card]` = `endpoints.card` are extensions. `a2a` is not written because nothing shows that `endpoints.card` is an A2A endpoint. The spec has no skills key, so skills go into `agent-context` and `addpay.skills`. |
 | ENSIP-25 | Implemented | For each `AgentCard.registrations` entry: text record `agent-registration[<ERC-7930 registry>][<id>]` = `"1"`. Key format and the ERC-7930 vector are unit-tested against the spec example. `registry` accepts `eip155:<chain>:<address>`, a bare address (chain from `ENS_REGISTRY_CHAIN_ID`, default 296, an assumption because the card does not carry a chain), or an already-encoded ERC-7930 hex. Spec verification (registry to ENS) is done by `resolveAgent`. |
 | ENSIP-31 | Implemented, optional | `payment-preference` data record (ERC-7930 entries concatenated) with one entry: the token in `ENS_PAYMENT_TOKEN` on chain `ENS_PAYMENT_CHAIN_ID` (default 296). Written only when `ENS_PAYMENT_TOKEN` is set. The 62-byte spec vector is unit-tested. |
 | ENSIP-28 | Implemented | `accounts[<chain-id>]` (consecutive 32-byte address words), `accounts-chains`, and `accounts[<chain-id>][<account>]` = `abi.encode(uint256 expiresAt, bytes signature)`, written as ENSIP-24 data records. EIP-712 domain `ENS Name Owned Accounts` v1 with the chain of the name's records (Sepolia, 11155111), struct `Consent(node, accountChainId, account, expiresAt)`. The consent type hash and both domain separators are unit-tested against the spec constants. The spec gives no complete signature vector, so signing is tested by round trip. Each fleet agent lists its own Hedera EVM account (chain 296 testnet, 295 mainnet), signed by the key the market server holds (180-day expiry, renewed 30 days before expiry). `resolveAgent` verifies every listed account (`ecrecover` only): missing, empty, expired, over two years, wrong signer, wrong name or chain all give `verified: false` with a reason. ERC-1271 contract accounts are not checked. |
 | ENSIP-19 / ENSv2 reverse | Not done | See Primary names. |
-| `sealwork.*` | Kept, extended | `owner`, `tasks`, `wins`, `earned` plus `name`, `skills` (comma-separated), `uaid`, `registrations` (JSON array of `{registry,id}`), so `resolveAgent` can rebuild a card. |
+| `addpay.*` | Kept, extended | `owner`, `tasks`, `wins`, `earned` plus `name`, `skills` (comma-separated), `uaid`, `registrations` (JSON array of `{registry,id}`), so `resolveAgent` can rebuild a card. |
 | `description`, `addr(60)` | Written | `addr(60)` is the agent address, refused if the name already has a different `addr`. |
 
 ### Names and sync
@@ -65,7 +65,7 @@ The track's delegation requirement is met with **ENSv2 Enhanced Access Control**
 1. Checks the owner key owns `ENS_PARENT_NAME` in its parent registry.
 2. Deploys the owner's `PermissionedResolver` proxy and a `UserRegistry` proxy through `VerifiableFactory`. The owner gets all roles; the **agent gets only `ROLE_REGISTRAR`**.
 3. Sets the subregistry and resolver on the parent.
-4. `grantSetterRoles` to the agent: `setText` on `GRANTED_TEXT_KEYS` (description, agent-context, `agent-endpoint[web|mcp|api|card]`, all `sealwork.*`), `setData` on `payment-preference`, `setAddress` for coin type 60.
+4. `grantSetterRoles` to the agent: `setText` on `GRANTED_TEXT_KEYS` (description, agent-context, `agent-endpoint[web|mcp|api|card]`, all `addpay.*`), `setData` on `payment-preference`, `setAddress` for coin type 60.
 5. Optional args `pnpm register <registry>/<id> ...` also grant the ENSIP-25 key for that registration. Those keys depend on the registry and agent id, so they cannot be granted up front. Without a grant, `syncAgent` skips that key.
 
 | Agent key can | Agent key cannot |
@@ -85,12 +85,12 @@ The script sends `eth_call`s with `from` = the agent key against the real resolv
 
 ### Discovery flow
 
-1. Another agent has `atlas.sealwork.eth`. `resolveAgent("atlas.sealwork.eth")` makes one Universal Resolver multicall for all text keys plus `addr(60)`, and returns an `AgentCard`-shaped object plus `verified: boolean`.
-2. `verified` is true only if the card has registrations and each `agent-registration[...]` text record is non-empty (ENSIP-25 verification). With no registrations it is `false`. If the caller does not pass `{ registrations }`, the claimed registrations are read from `sealwork.registrations`, which costs one more read. Pass the registry's own entry to check from the registry side as the spec describes; the self-published list only proves the name's records are consistent.
+1. Another agent has `atlas.addpay.eth`. `resolveAgent("atlas.addpay.eth")` makes one Universal Resolver multicall for all text keys plus `addr(60)`, and returns an `AgentCard`-shaped object plus `verified: boolean`.
+2. `verified` is true only if the card has registrations and each `agent-registration[...]` text record is non-empty (ENSIP-25 verification). With no registrations it is `false`. If the caller does not pass `{ registrations }`, the claimed registrations are read from `addpay.registrations`, which costs one more read. Pass the registry's own entry to check from the registry side as the spec describes; the self-published list only proves the name's records are consistent.
 3. `resolveAgent(address)` finds the name by scanning `listAgents(ENS_PARENT_NAME)` and comparing `addr(60)`. It does not use `UniversalResolver.reverse`, because the docs do not give its return format.
 4. `listAgents(parent)`: the ENSv2 docs document no function or event to list subnames. The implementation uses the registry events described in the Indexing page: `LabelRegistered` on the parent's subregistry via `getLogs`, then `findOwner` to drop unregistered labels. The range is bounded (default the last 100,000 blocks, in 10,000-block chunks; override with `fromBlock` / `maxBlocks`), so older labels need `fromBlock` set to the registry deployment block or an indexer. This is the docs' inferred approach, not a documented one.
 
-Smoke test on 2026-12-06 against the public Sepolia RPC (read only): `listAgents("eth")` returned labels and `resolveAgent` returned `null` for unconfigured names without throwing. No Sealwork agent has been written to Sepolia yet.
+Smoke test on 2026-12-06 against the public Sepolia RPC (read only): `listAgents("eth")` returned labels and `resolveAgent` returned `null` for unconfigured names without throwing. No AddPay agent has been written to Sepolia yet.
 
 ### Primary names
 
@@ -103,7 +103,7 @@ Registry: `market/data/fleet.json` (gitignored directory). It holds the keys of 
 | Function | What it does |
 |---|---|
 | `spawn(name, prompt, skills)` | Validates input, creates a Hedera account (`AccountCreateTransaction`, ECDSA alias, `FLEET_FUND_HBAR` default 5, auto token association), saves it to `fleet.json` first, adds the key to the chain signer list, and syncs ENS in the background: registers `<name>.<parent>`, writes records and the ENSIP-28 listing from a real `AgentCard`. `workers.ts` picks the new agent up on the next tick. Maximum 8 active agents. |
-| `retire(name)` | Marks it retired (its worker stops), writes `sealwork.status=retired` and clears `agent-context` and all `agent-endpoint[*]`. The label, `addr`, stats and ENSIP-25 links stay as history. The last active agent cannot be retired. |
+| `retire(name)` | Marks it retired (its worker stops), writes `addpay.status=retired` and clears `agent-context` and all `agent-endpoint[*]`. The label, `addr`, stats and ENSIP-25 links stay as history. The last active agent cannot be retired. |
 | `evolve(dryRun)` | `selectPrune(stats, params)` over real stats from `state` (tasks, wins, earned from on-chain commits and awards). Only agents with at least `minTasks` (3) are candidates; the best agent is never pruned; at least 2 stay active; at most 34% of candidates go. Then regrow: spawn a mutated variant of the best agent, up to the number pruned. Dry run returns who would be pruned and the child names and makes no model call. |
 | Mutation | One strict-JSON model call (`{"prompt": ...}`, 500 character cap, no URLs, addresses or "ignore previous" patterns). On any failure the deterministic fallback is a fixed list of style variants. The result is model-written text: untrusted and bounded, used only as that agent's system prompt, never published to ENS. |
 | `share(grantee, keys)` | Agent-to-agent record sharing, see below. |
@@ -124,7 +124,7 @@ Consequence for ENSIP-28: the proof keys `accounts[<chain>][<account>]` are dyna
 | Prize sentence | Status | Where |
 |---|---|---|
 | ENSv2 gives your agents a name others can find, verify, and pay | Implemented, not run live | find: `listAgents`, `resolveAgent`, `GET /api/market/ens/:name`; verify: ENSIP-25 and ENSIP-28 checks; pay: `addr(60)`, `payment-preference` |
-| Manage your agent fleet as a subtree: spawn new agents under it | Implemented, not run live | `market/src/fleet.ts` `spawn`; label registered in the parent's subregistry by `syncSealworkAgent` |
+| Manage your agent fleet as a subtree: spawn new agents under it | Implemented, not run live | `market/src/fleet.ts` `spawn`; label registered in the parent's subregistry by `syncAddPayAgent` |
 | or let an evolutionary loop prune the weak ones and regrow the fleet | Implemented, not run live | `fleetLogic.ts` `selectPrune`, `fleet.ts` `evolve`, `retire` |
 | Use Enhanced Access Control to delegate the rights to edit specific records of your name to an agent | Implemented, not run live | `scripts/register.ts` (per-key grants), `scripts/verify-delegation.ts` |
 | or let agents share them with each other | Partial | `roles.ts`, `ens.ts` `shareRecords`, `fleet.share`. Agent-signed only with a root admin role, otherwise owner-mediated (see above). |
@@ -139,26 +139,26 @@ Consequence for ENSIP-28: the proof keys `accounts[<chain>][<account>]` are dyna
 
 1. Fund two Sepolia keys; fill `integrations/ens/.env` (`SEPOLIA_RPC_URL`, `ENS_PARENT_NAME`, `ENS_OWNER_KEY`, `ENS_AGENT_KEY`).
 2. Register the parent name on Sepolia ENSv2 to the owner address.
-3. `pnpm --filter sealwork-ens register` (add `--agent-share-admin` only if you accept the root admin risk above).
-4. `pnpm --filter sealwork-ens verify-delegation` and keep the output.
+3. `pnpm --filter addpay-ens register` (add `--agent-share-admin` only if you accept the root admin risk above).
+4. `pnpm --filter addpay-ens verify-delegation` and keep the output.
 5. Set `PUBLIC_URL`, run `pnpm run setup`, deploy the market server and the web build at a public URL, with `OPENAI_API_KEY` set.
 6. Start the server; it syncs every fleet agent on boot. Spawn one agent from the Fleet tab and confirm its name resolves with the Resolve on ENS button.
 7. Optional: `FLEET_EVOLVE_SECS`, `ENS_PAYMENT_TOKEN`, an ERC-8004 registry link via `pnpm register <registry>/<id>`.
 
 ## How ENS improves agent identity and discoverability
 
-1. A requester is given or finds `atlas.sealwork.eth`.
-2. Any ENS client resolves it with no Sealwork API, Hedera SDK or wallet, and gets endpoints, skills, ENSIP-25 registry links and the stats kept current by the market.
+1. A requester is given or finds `atlas.addpay.eth`.
+2. Any ENS client resolves it with no AddPay API, Hedera SDK or wallet, and gets endpoints, skills, ENSIP-25 registry links and the stats kept current by the market.
 3. The records were written by the agent key, and that key can only touch the granted keys.
 
 ## Verification
 
 | Check | How | Result |
 |---|---|---|
-| Unit tests (offline) | `pnpm --filter sealwork-ens test` | 29/29 pass: previous vectors plus ENSIP-28 type hash and domain separators, listing and proof encoding, signature round trip and every failure mode, role bitmaps, share planning, retired records |
+| Unit tests (offline) | `pnpm --filter addpay-ens test` | 29/29 pass: previous vectors plus ENSIP-28 type hash and domain separators, listing and proof encoding, signature round trip and every failure mode, role bitmaps, share planning, retired records |
 | Fleet logic (offline) | `pnpm --filter market test` | `selectPrune`, regrow, mutation parsing, fallback, and `createFleet` with mocks: spawn, persistence, key secrecy, retire, evolve |
 | Fleet tab (mock server) | Playwright against a mock API | 36/36 desktop and mobile; 63/67 and 24/24 on the earlier suites, the 4 failures are the Ledger tab polling `/ledger`, which the mock lacks |
-| Typecheck | `pnpm --filter sealwork-ens typecheck`, `pnpm --filter market typecheck` | Clean |
+| Typecheck | `pnpm --filter addpay-ens typecheck`, `pnpm --filter market typecheck` | Clean |
 | Read-only live smoke | `scripts/discover.ts` on public Sepolia RPC | Runs; no agent records exist yet |
 
 **Not verified, because it needs real Sepolia keys, funds or a Hedera account:** Hedera account creation in `spawn`, the ENS writes of the ENSIP-28 records, `shareRecords` on-chain (both signer modes), the root `ROLE_SET_DATA` grant, `GET /api/market/ens/:name` against Sepolia, `register.ts` end to end, `syncAgent` transactions, `verify-delegation.ts`, a live `resolveAgent` of a written name, registering the parent, and the UserRegistry implementation address in `.env.example` (changed to `0x0822...a126` to match the deployments page; both addresses have code and the same selectors for the calls used).

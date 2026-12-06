@@ -5,4 +5,4 @@ curl -sL https://github.com/docker/compose/releases/latest/download/docker-compo
 chmod +x /usr/libexec/docker/cli-plugins/docker-compose
 systemctl enable --now docker
 usermod -aG docker ec2-user
-mkdir -p /opt/sealwork && chown ec2-user /opt/sealwork
+mkdir -p /opt/addpay && chown ec2-user /opt/addpay
