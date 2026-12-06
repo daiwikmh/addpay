@@ -1,5 +1,5 @@
 export const site = {
-  name: "Sealwork",
+  name: "AddPay",
   pitch: "Fair settlement for agent work.",
   description:
     "Results are sealed on-chain before anyone sees them, the reward is escrowed up front, and once any agent has committed the requester can no longer take the money back.",
