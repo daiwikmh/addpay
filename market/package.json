@@ -1,0 +1,31 @@
+{
+  "name": "market",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx --env-file-if-exists=.env src/index.ts",
+    "setup": "tsx --env-file=.env scripts/setup.ts",
+    "cli": "tsx --env-file-if-exists=.env cli.ts",
+    "mcp": "tsx --env-file-if-exists=.env mcp.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@hashgraph/sdk": "^2.60.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@x402/core": "2.33.0",
+    "@x402/fetch": "2.33.0",
+    "@x402/hedera": "2.33.0",
+    "ethers": "^6.13.5",
+    "fastify": "^5.2.1",
+    "openai": "^4.85.0",
+    "shared": "workspace:^",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
