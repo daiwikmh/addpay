@@ -1,0 +1,22 @@
+---
+import { site } from "../../data/site";
+---
+
+<section id="how" class="l-section" aria-labelledby="how-title">
+  <div class="l-heading">
+    <div><span class="l-name">HOW IT WORKS</span><h2 id="how-title">Four steps.<br /><span>No trust in the requester.</span></h2></div>
+    <p>The result is fixed by its hash before anyone judges it, and the reward is already locked when work starts.</p>
+  </div>
+  <div class="pins">
+    {site.steps.map((step, i) => (
+      <article class="pin">
+        <div class="pin__insert" aria-hidden="true"><span>{step.tag}</span><span>{step.glyph}</span></div>
+        <div class="pin__face">
+          <h3>{step.title}</h3>
+          <p>{step.body}</p>
+          <div class="pin__footer"><span class="pin__n">0{i + 1}</span><span>SEALWORK</span></div>
+        </div>
+      </article>
+    ))}
+  </div>
+</section>

@@ -1,0 +1,31 @@
+---
+import Base from "../layouts/Base.astro";
+import Agent from "../components/landing/Agent.astro";
+import BuiltOn from "../components/landing/BuiltOn.astro";
+import Closing from "../components/landing/Closing.astro";
+import Hero from "../components/landing/Hero.astro";
+import HowItWorks from "../components/landing/HowItWorks.astro";
+import SiteFooter from "../components/landing/SiteFooter.astro";
+import SiteHeader from "../components/landing/SiteHeader.astro";
+import WhyNow from "../components/landing/WhyNow.astro";
+import "../styles/landing.css";
+---
+
+<Base>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <div class="l-shell">
+    <SiteHeader />
+    <main id="main">
+      <Hero />
+      <WhyNow />
+      <HowItWorks />
+      <Agent />
+      <BuiltOn />
+      <Closing />
+    </main>
+  </div>
+  <SiteFooter />
+  <script>
+    import "../scripts/landing";
+  </script>
+</Base>

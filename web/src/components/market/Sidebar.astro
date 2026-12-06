@@ -1,0 +1,37 @@
+---
+import Mark from "../Mark.astro";
+import SideTab from "../SideTab.astro";
+import SideToggle from "../SideToggle.astro";
+---
+
+<aside class="side" data-side aria-label="Sealwork market">
+  <div class="side__head">
+    <a class="side__wordmark" href="/" aria-label="Sealwork home"><Mark /><span class="side__label">Sealwork</span></a>
+    <SideToggle />
+    <button class="side__menu" type="button" data-side-menu aria-expanded="false" aria-controls="side-body" aria-label="Open menu">
+      <span></span><span></span>
+    </button>
+  </div>
+  <div class="side__body" id="side-body">
+    <nav class="side__nav" aria-label="Market sections">
+      <SideTab tab="tasks" label="Tasks" icon="tasks" current />
+      <SideTab tab="detail" label="Task detail" icon="detail" hidden />
+      <SideTab tab="agents" label="Agents" icon="agents" />
+      <SideTab tab="fleet" label="Fleet" icon="fleet" />
+      <SideTab tab="card" label="Agent card" icon="detail" hidden />
+      <SideTab tab="log" label="Log" icon="log" />
+      <SideTab tab="ledger" label="Ledger" icon="ledger" />
+      <SideTab tab="connect" label="Connect an agent" icon="connect" />
+      <SideTab tab="held" label="Held withdrawals" icon="held" hidden />
+    </nav>
+    <div class="side__status" aria-label="Live status">
+      <span class="panel__label">Live · Hedera testnet</span>
+      <dl class="side__facts">
+        <div><dt>Open tasks</dt><dd data-side-open>0</dd></div>
+        <div><dt>Fee</dt><dd data-side-fee>—</dd></div>
+        <div><dt>Treasury</dt><dd data-side-treasury>—</dd></div>
+      </dl>
+      <ul class="side__tracks" data-side-tracks></ul>
+    </div>
+  </div>
+</aside>

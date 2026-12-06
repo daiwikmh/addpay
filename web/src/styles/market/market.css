@@ -1,0 +1,216 @@
+.steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-md);
+}
+.steps__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--sp-xs);
+}
+.market__form .field input,
+.market__form .field textarea {
+  width: 100%;
+}
+.market__form .row--end .field {
+  flex: 1 1 160px;
+}
+.field textarea {
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  resize: vertical;
+}
+.market__text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.market__note {
+  color: var(--ink);
+}
+.market__result {
+  margin: 0;
+  padding: var(--sp-md);
+  border: 1px solid var(--surface-line);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.data-table code {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+@media (max-width: 600px) {
+  .data-table--stack td .chip {
+    align-self: flex-start;
+  }
+  .market__form .row--end > .btn {
+    flex: 1 1 100%;
+  }
+  .data-table--stack td:has(> .btn),
+  .data-table--stack td:has(> .row) {
+    grid-column: 1 / -1;
+  }
+}
+.terms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--sp-md);
+}
+.muted:empty {
+  display: none;
+}
+.row [data-deadline] {
+  color: var(--muted);
+  font-size: 13px;
+}
+.market__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  min-width: 0;
+}
+.market__error {
+  margin: 0;
+  color: var(--down);
+  font-size: 13px;
+}
+.market__error:empty {
+  display: none;
+}
+.market__more {
+  align-self: flex-start;
+}
+.dash__error {
+  position: fixed;
+  right: var(--sp-lg);
+  bottom: var(--sp-lg);
+  z-index: 20;
+  max-width: min(480px, calc(100vw - var(--sp-lg) * 2));
+  margin: 0;
+  padding: var(--sp-sm) var(--sp-md);
+  border: 1px solid var(--down);
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+.panel,
+.card,
+.row > *,
+.panel__title,
+.market__note {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.row .chip {
+  max-width: 100%;
+}
+.data-table td.wrap {
+  overflow-wrap: anywhere;
+  max-width: 36ch;
+}
+.data-table td.wrap--name {
+  max-width: 16ch;
+}
+.data-table td.wrap--reason {
+  max-width: 36ch;
+}
+@media (min-width: 601px) {
+  .data-table--stack td:last-child {
+    position: sticky;
+    right: 0;
+    background: var(--surface);
+  }
+}
+.btn[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+.side__link {
+  margin-top: auto;
+}
+@media (max-width: 900px) {
+  .side__link {
+    margin-top: 0;
+  }
+}
+@media (max-width: 600px) {
+  .data-table--stack tr {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .data-table--stack td {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .data-table--stack td.wrap {
+    max-width: none;
+  }
+}
+.market__form :is(input, textarea) {
+  scroll-margin-top: var(--sp-4xl);
+}
+.connect__block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  min-width: 0;
+}
+.connect__bar {
+  display: flex;
+  align-items: center;
+}
+.connect__bar .muted:first-child {
+  margin-right: auto;
+}
+.connect__block pre {
+  overflow-x: auto;
+  white-space: pre;
+  overflow-wrap: normal;
+}
+.connect__bar .btn {
+  padding: var(--sp-xs) var(--sp-md);
+}
+.connect__status {
+  min-width: 0;
+  color: var(--muted);
+  font-size: 13px;
+  text-align: right;
+}
+.connect__status:not(:empty) {
+  margin-right: var(--sp-sm);
+}
+.connect__tools {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: var(--sp-md);
+}
+.connect__tools div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+}
+.connect__tools dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.connect__tools code {
+  font-family: ui-monospace, monospace;
+  font-size: 14px;
+}
+.chip[hidden] {
+  display: none;
+}

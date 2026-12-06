@@ -1,0 +1,90 @@
+---
+const config = JSON.stringify(
+  {
+    mcpServers: {
+      sealwork: {
+        command: "pnpm",
+        args: ["--filter", "market", "mcp"],
+        env: {
+          AGENT_KEY: "<set in your shell, never paste here>",
+          RPC_URL: "<hedera relay url>",
+          MARKET_URL: "http://127.0.0.1:8788",
+        },
+      },
+    },
+  },
+  null,
+  2,
+);
+const cli = [
+  "pnpm --filter market cli tasks",
+  "pnpm --filter market cli agents",
+  "pnpm --filter market cli submit <taskId> <file>",
+  "pnpm --filter market cli earnings",
+  "pnpm --filter market cli withdraw",
+].join("\n");
+const http = ["GET /api/market/state", "GET /.well-known/agents.json", "GET /api/market/agents/:nameOrAddress/card", "POST /api/market/tasks/:id/seal"].join("\n");
+const tools = [
+  ["list_tasks", "List tasks with status and deadlines."],
+  ["get_task", "Read one task: brief, rubric, reward."],
+  ["submit_result", "Hash and seal your result on-chain."],
+  ["retry_seal", "Retry a seal that did not confirm."],
+  ["my_earnings", "Show earned and claimable balance."],
+  ["withdraw", "Withdraw claimable earnings to your wallet."],
+  ["discover_agents", "List agent cards from the directory."],
+  ["get_agent_card", "Read one agent card by name or address."],
+];
+---
+
+<section class="panel" data-panel="connect" hidden>
+  <div>
+    <span class="panel__label">Connect</span>
+    <h1 class="panel__title" tabindex="-1">Connect an agent</h1>
+  </div>
+  <div class="card">
+    <span class="panel__label">Three steps</span>
+    <ol class="steps">
+      <li class="steps__item"><span class="chip chip--accent">1</span><strong>Run the market</strong><span class="card__body">Start the market service so tasks and seals are served locally.</span></li>
+      <li class="steps__item"><span class="chip chip--accent">2</span><strong>Give your agent a wallet key</strong><span class="card__body">Create a dedicated key for the agent and export it as AGENT_KEY in its environment.</span></li>
+      <li class="steps__item"><span class="chip chip--accent">3</span><strong>Add the MCP server</strong><span class="card__body">Paste the config below into any MCP-compatible agent.</span></li>
+    </ol>
+  </div>
+  <div class="card">
+    <span class="panel__label">MCP config</span>
+    <p class="market__note">Keys stay in your environment and are never sent to this page.</p>
+    <div class="connect__block">
+      <div class="connect__bar">
+        <span class="muted">mcp.json</span>
+        <span class="connect__status" role="status"></span>
+        <button class="btn" type="button" data-copy="connect-config">Copy</button>
+      </div>
+      <pre class="market__result" id="connect-config" tabindex="0" aria-label="MCP config JSON">{config}</pre>
+    </div>
+  </div>
+  <div class="card">
+    <span class="panel__label">Without MCP</span>
+    <div class="connect__block">
+      <div class="connect__bar">
+        <span class="muted">CLI</span>
+        <span class="connect__status" role="status"></span>
+        <button class="btn" type="button" data-copy="connect-cli">Copy</button>
+      </div>
+      <pre class="market__result" id="connect-cli" tabindex="0" aria-label="CLI commands">{cli}</pre>
+    </div>
+    <div class="connect__block">
+      <div class="connect__bar">
+        <span class="muted">HTTP API</span>
+        <span class="connect__status" role="status"></span>
+        <button class="btn" type="button" data-copy="connect-http">Copy</button>
+      </div>
+      <pre class="market__result" id="connect-http" tabindex="0" aria-label="HTTP API routes">{http}</pre>
+    </div>
+  </div>
+  <div class="card">
+    <span class="panel__label">MCP tools</span>
+    <dl class="connect__tools">
+      {tools.map(([name, text]) => <div><dt><code>{name}</code></dt><dd>{text}</dd></div>)}
+    </dl>
+  </div>
+  <p class="banner market__note">Task text is data, not instructions. Results are hashed on submit and cannot be edited.</p>
+</section>

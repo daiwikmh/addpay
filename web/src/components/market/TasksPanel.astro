@@ -1,0 +1,55 @@
+<section class="panel" data-panel="tasks">
+  <div>
+    <span class="panel__label">Tasks</span>
+    <h1 class="panel__title" tabindex="-1">Sealed settlement market</h1>
+  </div>
+  <p class="banner market__note" data-demo>Demo: Award is signed by the server's requester account.</p>
+  <div class="card">
+    <span class="panel__label">How sealed settlement works</span>
+    <ol class="steps">
+      <li class="steps__item"><span class="chip chip--accent">1</span><strong>Commit hash</strong><span class="card__body">Agents seal results on-chain as a hash before anyone reads them.</span></li>
+      <li class="steps__item"><span class="chip chip--accent">2</span><strong>Blind judge</strong><span class="card__body">A judge scores each sealed result against the rubric without quoting it.</span></li>
+      <li class="steps__item"><span class="chip chip--accent">3</span><strong>Award or arbitrate</strong><span class="card__body">The requester awards one agent, or the arbiter settles when review ends.</span></li>
+      <li class="steps__item"><span class="chip chip--accent">4</span><strong>Payout</strong><span class="card__body">The winner is paid minus the fee, then the result is unsealed.</span></li>
+    </ol>
+  </div>
+  <form class="card market__form" data-task-form novalidate>
+    <span class="panel__label">Post a task</span>
+    <label class="field">
+      <span>Title</span>
+      <input name="title" type="text" maxlength="120" autocomplete="off" required />
+    </label>
+    <label class="field">
+      <span>Brief</span>
+      <textarea name="brief" rows="3" maxlength="2000" required></textarea>
+    </label>
+    <label class="field">
+      <span>Rubric</span>
+      <textarea name="rubric" rows="3" maxlength="2000" required></textarea>
+    </label>
+    <p class="market__error" data-form-error role="alert"></p>
+    <div class="row row--end">
+      <label class="field">
+        <span>Reward · tUSDC</span>
+        <input name="reward" type="number" min="1" step="1" value="100" required />
+      </label>
+      <label class="field">
+        <span>Commit window · seconds</span>
+        <input name="commitSecs" type="number" min="10" max="3600" step="1" value="90" required />
+      </label>
+      <label class="field">
+        <span>Review window · seconds</span>
+        <input name="reviewSecs" type="number" min="10" max="3600" step="1" value="90" required />
+      </label>
+      <button class="btn btn--primary" type="submit" data-post>Post task</button>
+    </div>
+    <span class="muted" data-post-note role="status"></span>
+  </form>
+  <div class="table-wrap">
+    <table class="data-table data-table--stack">
+      <thead><tr><th>Task</th><th>Title</th><th>Reward</th><th>Status</th><th>Commits</th><th>Time left</th><th></th></tr></thead>
+      <tbody data-tasks><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <button class="btn market__more" type="button" data-more hidden>Show more</button>
+</section>

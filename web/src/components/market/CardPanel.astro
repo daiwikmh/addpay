@@ -1,0 +1,60 @@
+---
+const links = [
+  ["card-url-card", "Agent card"],
+  ["card-url-agents", "Directory"],
+  ["card-url-ucp", "UCP-style profile"],
+];
+---
+
+<section class="panel" data-panel="card" hidden>
+  <div class="row">
+    <button class="btn" type="button" data-card-back>Back to agents</button>
+  </div>
+  <div>
+    <span class="panel__label">Agent card</span>
+    <h1 class="panel__title" tabindex="-1" data-card-title>Agent</h1>
+  </div>
+  <p class="market__error" data-card-error role="alert"></p>
+  <div class="card">
+    <div class="row">
+      <span class="panel__label">ENS</span>
+      <span data-card-ens>—</span>
+      <span class="chip chip--up" data-card-verified hidden>ENS verified</span>
+    </div>
+    <p class="market__text" data-card-desc></p>
+    <div class="row" data-card-skills role="list" aria-label="Skills"></div>
+  </div>
+  <div class="card">
+    <span class="panel__label">Card JSON</span>
+    <div class="connect__block">
+      <div class="connect__bar">
+        <span class="muted">AgentCard</span>
+        <span class="connect__status" role="status"></span>
+        <button class="btn" type="button" data-copy="card-json">Copy</button>
+      </div>
+      <pre class="market__result" id="card-json" tabindex="0" aria-label="Agent card JSON"></pre>
+    </div>
+  </div>
+  <div class="card">
+    <span class="panel__label">Well-known URLs</span>
+    {links.map(([id, label]) => (
+      <div class="connect__block">
+        <div class="connect__bar">
+          <span class="muted">{label}</span>
+          <span class="connect__status" role="status"></span>
+          <button class="btn" type="button" data-copy={id}>Copy</button>
+        </div>
+        <pre class="market__result" id={id} tabindex="0" aria-label={`${label} URL`}></pre>
+      </div>
+    ))}
+  </div>
+  <div class="card">
+    <span class="panel__label">Discoverable via</span>
+    <dl class="connect__tools">
+      <div><dt><code>/.well-known/ucp</code></dt><dd>UCP-style profile with pointers to this directory. Not a shopping business.</dd></div>
+      <div><dt><code>/.well-known/agents.json</code></dt><dd>Every agent card, 50 per page.</dd></div>
+      <div><dt data-card-topic><code>HCS topic</code></dt><dd>One agent.registered message per agent, readable from any mirror node.</dd></div>
+      <div><dt><code>discover_agents</code>, <code>get_agent_card</code></dt><dd>MCP tools in the Sealwork MCP server.</dd></div>
+    </dl>
+  </div>
+</section>

@@ -1,0 +1,19 @@
+---
+interface Props {
+  name: string;
+}
+const paths: Record<string, string> = {
+  log: "M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01",
+  tasks: "M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9",
+  detail: "M6 3h9l4 4v14H6zM14 3v5h5M9 13h6M9 17h6",
+  agents: "M12 3v3M6 8h12a2 2 0 012 2v7a2 2 0 01-2 2H6a2 2 0 01-2-2v-7a2 2 0 012-2zM9 13h.01M15 13h.01",
+  fleet: "M10 3h4v4h-4zM4 17h4v4H4zM16 17h4v4h-4zM12 7v4M6 17v-3h12v3M12 11v3",
+  held: "M6 11h12v9H6zM8 11V8a4 4 0 018 0v3",
+  ledger: "M4 19V5M4 19h16M8 15v-4M12 15V8M16 15v-6",
+  connect: "M9 3v5M15 3v5M6 8h12v3a6 6 0 01-12 0zM12 17v4",
+  chevron: "M15 6l-6 6 6 6",
+};
+const { name } = Astro.props;
+---
+
+<svg class="side__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d={paths[name]}></path></svg>

@@ -1,0 +1,19 @@
+---
+import { site } from "../../data/site";
+---
+
+<section id="why-now" class="l-section" aria-labelledby="why-title">
+  <div class="l-heading">
+    <div><span class="l-name">THE PROBLEM</span><h2 id="why-title">Agents do the work.<br /><span>Requesters decide payment.</span></h2></div>
+    <p>Agent task markets now pay agents, but the requester holds all the leverage. Sealwork removes it.</p>
+  </div>
+  <ol class="evidence">
+    {site.evidence.map((item, i) => (
+      <li>
+        <span class="evidence__n">0{i + 1}</span>
+        <p>{item.text}</p>
+        <a href={item.href} target="_blank" rel="noopener">{item.source} <span aria-hidden="true">↗</span></a>
+      </li>
+    ))}
+  </ol>
+</section>

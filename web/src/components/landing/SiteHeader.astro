@@ -1,0 +1,16 @@
+---
+import { site } from "../../data/site";
+import Mark from "../Mark.astro";
+---
+
+<header class="l-header">
+  <nav class="l-nav" aria-label="Main navigation">
+    <a class="l-wordmark" href="#home" aria-label="Sealwork home"><Mark />Sealwork</a>
+    <a class="l-cta" href="/market">Open the market <span aria-hidden="true">↗</span></a>
+    <button class="l-menu" type="button" aria-expanded="false" aria-controls="l-links" aria-label="Open menu"><span></span><span></span></button>
+    <div class="l-links" id="l-links">
+      {site.nav.map((link, i) => <a href={link.href} class={i === 0 ? "active" : undefined}>{link.label}</a>)}
+    </div>
+    <p class="l-nav__note">Hedera testnet demo</p>
+  </nav>
+</header>

@@ -1,0 +1,36 @@
+.fleet__plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fleet__plan:empty {
+  display: none;
+}
+.fleet__checks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fleet__check {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-sm);
+}
+.fleet__check code {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.fleet__resolved[hidden] {
+  display: none;
+}
+.fleet__table th {
+  white-space: nowrap;
+}

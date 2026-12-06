@@ -1,0 +1,19 @@
+---
+import { site } from "../../data/site";
+---
+
+<section id="built-on" class="l-section" aria-labelledby="built-title">
+  <div class="l-heading">
+    <div><span class="l-name">BUILT ON</span><h2 id="built-title">Three protocols.<br /><span>One market.</span></h2></div>
+    <p>Each one does a single job. The docs we built against are linked.</p>
+  </div>
+  <ul class="stack">
+    {site.builtOn.map((item) => (
+      <li>
+        <b>{item.name}</b>
+        <p>{item.use}</p>
+        <a href={item.href} target="_blank" rel="noopener">Docs <span aria-hidden="true">↗</span></a>
+      </li>
+    ))}
+  </ul>
+</section>

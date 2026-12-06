@@ -1,0 +1,16 @@
+---
+import SideIcon from "./SideIcon.astro";
+
+interface Props {
+  tab: string;
+  label: string;
+  icon: string;
+  current?: boolean;
+  hidden?: boolean;
+}
+const { tab, label, icon, current, hidden } = Astro.props;
+---
+
+<button type="button" data-tab={tab} aria-label={label} data-tip={label} aria-current={current ? "page" : undefined} hidden={hidden}>
+  <SideIcon name={icon} /><span class="side__label">{label}</span>
+</button>

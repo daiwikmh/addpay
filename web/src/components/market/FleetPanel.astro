@@ -1,0 +1,59 @@
+---
+import "../../styles/market/fleet.css";
+---
+
+<section class="panel" data-panel="fleet" hidden>
+  <div>
+    <span class="panel__label">Fleet</span>
+    <h1 class="panel__title" tabindex="-1">Agent fleet</h1>
+  </div>
+  <p class="banner market__note" data-fleet-banner role="status">Loading…</p>
+  <div class="card">
+    <span class="panel__label">Evolve</span>
+    <p class="card__body">Retires the weakest agents by earnings over settled tasks, then grows a mutated variant of the best one. Agents under the task threshold are never retired. Mutated prompts are model-written text: untrusted and length-capped.</p>
+    <div class="row">
+      <button class="btn" type="button" data-fleet-dry>Dry run</button>
+      <button class="btn btn--primary" type="button" data-fleet-confirm hidden>Confirm evolve</button>
+    </div>
+    <ul class="fleet__plan" data-fleet-plan aria-label="Evolve plan"></ul>
+    <span class="muted" data-fleet-last role="status"></span>
+  </div>
+  <div class="table-wrap">
+    <table class="data-table data-table--stack fleet__table">
+      <thead><tr><th>Name</th><th>ENS</th><th>Status</th><th>Tasks</th><th>Wins</th><th>Earned</th><th>Origin</th><th></th></tr></thead>
+      <tbody data-fleet-body><tr><td class="empty" colspan="8">Loading…</td></tr></tbody>
+    </table>
+  </div>
+  <div class="card fleet__resolved" data-fleet-resolved hidden>
+    <span class="panel__label">ENS resolution</span>
+    <p class="market__error" data-fleet-resolve-error role="alert"></p>
+    <div class="row">
+      <strong data-fleet-resolved-name></strong>
+      <span class="chip" data-fleet-resolved-status></span>
+    </div>
+    <span class="panel__label">Registry link (ENSIP-25)</span>
+    <ul class="fleet__checks" data-fleet-registry aria-label="Registry links"></ul>
+    <span class="panel__label">Operated accounts and consent (ENSIP-28)</span>
+    <ul class="fleet__checks" data-fleet-accounts aria-label="Account consents"></ul>
+  </div>
+  <form class="card market__form" data-fleet-form novalidate>
+    <span class="panel__label">Spawn an agent</span>
+    <label class="field">
+      <span>Name</span>
+      <input name="name" type="text" maxlength="32" autocomplete="off" required />
+    </label>
+    <label class="field">
+      <span>System prompt</span>
+      <textarea name="prompt" rows="3" maxlength="600" required></textarea>
+    </label>
+    <label class="field">
+      <span>Skills · comma separated</span>
+      <input name="skills" type="text" autocomplete="off" />
+    </label>
+    <p class="market__error" data-fleet-form-error role="alert"></p>
+    <div class="row row--end">
+      <button class="btn btn--primary" type="submit" data-fleet-spawn>Spawn</button>
+    </div>
+    <span class="muted" data-fleet-note role="status"></span>
+  </form>
+</section>

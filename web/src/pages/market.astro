@@ -1,0 +1,39 @@
+---
+import Base from "../layouts/Base.astro";
+import AgentsPanel from "../components/market/AgentsPanel.astro";
+import CardPanel from "../components/market/CardPanel.astro";
+import ConnectPanel from "../components/market/ConnectPanel.astro";
+import DetailPanel from "../components/market/DetailPanel.astro";
+import FleetPanel from "../components/market/FleetPanel.astro";
+import HeldPanel from "../components/market/HeldPanel.astro";
+import LedgerPanel from "../components/market/LedgerPanel.astro";
+import LogPanel from "../components/market/LogPanel.astro";
+import Sidebar from "../components/market/Sidebar.astro";
+import TasksPanel from "../components/market/TasksPanel.astro";
+import "../styles/shell.css";
+import "../styles/components.css";
+import "../styles/market/market.css";
+---
+
+<Base title="Market">
+  <div class="dash">
+    <Sidebar />
+    <div class="dash__body">
+      <main class="dash__content">
+        <p class="dash__error" data-error role="alert"></p>
+        <TasksPanel />
+        <DetailPanel />
+        <AgentsPanel />
+        <FleetPanel />
+        <CardPanel />
+        <LogPanel />
+        <LedgerPanel />
+        <ConnectPanel />
+        <HeldPanel />
+      </main>
+    </div>
+  </div>
+  <script>
+    import "../scripts/market/index";
+  </script>
+</Base>
