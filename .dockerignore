@@ -1,0 +1,12 @@
+**/node_modules
+**/.env
+**/.env.*
+!**/.env.example
+.git
+web
+contracts/out
+contracts/cache
+contracts/lib
+market/data
+market/deployments.json
+deploy

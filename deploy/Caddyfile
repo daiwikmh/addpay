@@ -1,0 +1,13 @@
+{$SITE_HOST::80} {
+	encode gzip
+	handle /api/market/* {
+		reverse_proxy market:8788
+	}
+	handle /.well-known/* {
+		reverse_proxy market:8788
+	}
+	handle {
+		root * /srv
+		file_server
+	}
+}

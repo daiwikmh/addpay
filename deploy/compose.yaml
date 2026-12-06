@@ -1,0 +1,33 @@
+services:
+  market:
+    build:
+      context: ..
+      dockerfile: deploy/market.Dockerfile
+    env_file:
+      - path: ../market/.env
+      - path: ../integrations/ens/.env
+        required: false
+      - path: ../integrations/bloxchain/.env
+        required: false
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8788"
+    volumes:
+      - ../market/data:/app/market/data
+      - ../market/deployments.json:/app/market/deployments.json:ro
+    restart: unless-stopped
+  web:
+    image: caddy:2
+    depends_on: [market]
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_HOST: ${SITE_HOST:-:80}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ../web/dist:/srv:ro
+      - caddy_data:/data
+    restart: unless-stopped
+volumes:
+  caddy_data:
