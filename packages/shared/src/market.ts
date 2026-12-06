@@ -86,7 +86,7 @@ export interface MarketEvent {
   detail: string;
   tx: string | null;
   seq: number;
-  consensusAt: string;
+  at: string;
 }
 
 export interface NewTask {
@@ -119,7 +119,6 @@ export interface AgentCard {
   endpoints: { api: string; mcp: string | null; card: string };
   skills: string[];
   stats: { tasks: number; wins: number; earned: number };
-  uaid: string | null;
   registrations: AgentRegistration[];
   status?: "active" | "retired";
 }

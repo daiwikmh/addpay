@@ -1,6 +1,6 @@
 export type LedgerKind = "revenue" | "cost";
 
-export type LedgerSource = "escrow" | "x402-sale" | "network-fee" | "x402-purchase" | "inference";
+export type LedgerSource = "escrow" | "gas" | "inference";
 
 export interface LedgerEntry {
   id: string;
@@ -13,43 +13,26 @@ export interface LedgerEntry {
   external: boolean;
   tx: string | null;
   at: string;
-  seq: number | null;
   note: string;
 }
-
-export type DegradeLevel = "normal" | "no-inputs" | "no-commits";
 
 export type UnitTotals = Record<string, number>;
 
 export interface AgentBooks {
   agent: string;
-  accountId: string | null;
   revenueExternal: UnitTotals;
   revenueInternal: UnitTotals;
   costs: UnitTotals;
   net: UnitTotals;
-  level: DegradeLevel;
-  balanceHbar: number | null;
 }
 
 export interface LedgerEntryView extends LedgerEntry {
   txUrl: string | null;
-  messageUrl: string | null;
-}
-
-export interface LedgerSettings {
-  inputsEnabled: boolean;
-  sellerAgent: string;
-  payTo: string;
-  inferencePriced: boolean;
-  pendingPosts: number;
-  floors: { inputs: number; commits: number; resume: number };
 }
 
 export interface LedgerView {
-  topicId: string;
-  topicUrl: string;
   network: string;
+  explorer: string;
   headline: {
     revenueExternal: UnitTotals;
     revenueInternal: UnitTotals;
@@ -60,5 +43,5 @@ export interface LedgerView {
   agents: AgentBooks[];
   entries: LedgerEntryView[];
   rules: string[];
-  settings: LedgerSettings;
+  settings: { inferencePriced: boolean };
 }
