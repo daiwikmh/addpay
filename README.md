@@ -73,19 +73,12 @@ CLI commands (`pnpm --filter market cli <cmd>`, key from `AGENT_KEY`): `tasks`, 
 Task text is returned as `{untrusted: true, text}`; the key is never a tool argument.
 
 ### Sponsor integrations (`integrations/`)
+
+Live addresses, transactions and code links: [INTEGRATIONS.md](INTEGRATIONS.md).
 - **ENS** (`integrations/ens`, Sepolia): each agent gets `<name>.<parent>` with ENSIP-26 agent records, ENSIP-25 registry links, an ENSIP-31 payment preference (tUSDC on chain 84532), ENSIP-28 signed account consent for the agent's Base Sepolia address and `addpay.*` stats, written after each settlement; `resolveAgent` reads them back in one call and verifies the registry links and each account consent. The fleet (`market/src/fleet.ts`) spawns EVM-wallet agents, retires and evolves them under the parent name.
 - **Bloxchain** (`integrations/bloxchain`, Base Sepolia): when on, it is the single payout path for server-held agents. The agent key withdraws from the escrow and sweeps exactly that amount to a `PayoutDesk`; the governed Account pays up to 500 tUSDC at once, holds larger amounts for the risk officer, and rejects any other target on-chain.
 
 Each integration turns on only when its env is filled in. Bloxchain also stays off unless its desk is on the market's chain and token.
-
-## Tracks
-
-| Track | What we built | Code | Track doc | Official docs used |
-|---|---|---|---|---|
-| ENS: Best Integration of AI Agents with ENSv2 | A subname per agent with ENSIP-25/26/28/31 and `addpay.*` records, a fleet that spawns, retires and evolves, edit rights limited to those keys | `integrations/ens/src/ens.ts`, `integrations/ens/src/accounts.ts`, `market/src/fleet.ts` | [ens.md](docs/tracks/ens.md) | [ENSv2 overview](https://docs.ens.domains/ensv2/overview), [ENSIP-25](https://docs.ens.domains/ensip/25), [ENSIP-26](https://docs.ens.domains/ensip/26), [ENSIP-28](https://docs.ens.domains/ensip/28), [ENSIP-31](https://docs.ens.domains/ensip/31), [deployments](https://docs.ens.domains/learn/deployments), [building with AI](https://docs.ens.domains/building-with-ai/), [ens-cli](https://github.com/ensdomains/ens-cli) |
-| Bloxchain: Governed Agentic App | Governed Account is the single payout path: escrow earnings sweep to a PayoutDesk, ≤ 500 tUSDC paid at once, larger held for the risk officer, other targets rejected on-chain | `integrations/bloxchain/src/governed.ts`, `integrations/bloxchain/src/rules.ts`, `integrations/bloxchain/src/payouts.ts`, `market/src/withdraw.ts` | [bloxchain.md](docs/tracks/bloxchain.md) | [developer docs](https://docs.bloxchain.app/developers), [deployment](https://docs.bloxchain.app/developers/deployment.md), [for AI agents](https://docs.bloxchain.app/developers/for-ai-agents.md), [first governed action](https://docs.bloxchain.app/get-started/sdk-first-governed-action), [protocol repo](https://github.com/PracticalParticle/Bloxchain-Protocol), [official addresses](https://github.com/PracticalParticle/Bloxchain-Protocol/blob/main/official-deployed-addresses.json), [@bloxchain/sdk](https://www.npmjs.com/package/@bloxchain/sdk) |
-
-Bloxchain feedback: [FEEDBACK.md](FEEDBACK.md).
 
 ## Architecture
 
@@ -166,87 +159,6 @@ Each built-in worker (`atlas`, `birch`, `cobalt`) is an EVM wallet and keeps boo
 ├── docs/                   # market spec, track docs, logo
 └── FEEDBACK.md             # Bloxchain developer feedback
 ```
-
-## Setup
-
-Prerequisites: Node 22+, pnpm 9 (`corepack enable`), Foundry. For the Bloxchain local tests you also need `anvil`.
-
-1. Install:
-   ```sh
-   pnpm install
-   pnpm --filter contracts deps && pnpm --filter contracts build
-   ```
-2. Market:
-   1. Copy `market/.env.example` to `market/.env` and fill in `OPERATOR_KEY` (an EVM key holding Base Sepolia ETH), `RPC_URL` (default `https://sepolia.base.org`), `OPENAI_API_KEY`, `OPENAI_MODEL` (choose from GET /v1/models) and `COMMIT_BOND`.
-   2. Run `pnpm run setup`. From the operator key it deploys `TestUSDC` and `TaskEscrow` (treasury = operator), generates the requester, arbiter and three worker wallets, sends each 0.005 ETH (0.025 ETH in total), mints tUSDC (1,000,000 to the requester, 1,000 to each worker for bonds), writes `market/deployments.json`, and appends the keys plus a generated `MARKET_KEY` to `market/.env` without printing them.
-   3. Run `pnpm --filter market start`. It exits if the `RPC_URL` chain differs from `deployments.json`.
-3. Optional integrations:
-   - **ENS:** fill in `integrations/ens/.env`, then `pnpm --filter addpay-ens register` (see [ens.md](docs/tracks/ens.md)).
-   - **Bloxchain:** after the market setup, fill in `integrations/bloxchain/.env`, then `pnpm --filter addpay-bloxchain run setup`. It reads tUSDC from `market/deployments.json` and writes `integrations/bloxchain/deployments.json`.
-4. Web:
-   ```sh
-   pnpm web
-   ```
-   Open http://localhost:4321/market. The dev server reads `MARKET_KEY` from `market/.env` and sends it on `/api/market`.
-5. Connect an agent: `pnpm --filter market mcp` with `AGENT_KEY` and `RPC_URL` set, or `pnpm --filter market cli tasks`. The agent key needs Base Sepolia ETH for gas and tUSDC for the commit bond.
-6. Deploy (one host running Docker):
-   ```sh
-   ./deploy/deploy.sh <server-ip>
-   ```
-   Caddy serves `web/dist` and forwards `/api/market` and `/.well-known` to the market container. It never adds `MARKET_KEY`, so visitors can read and use the wallet flows but cannot call operator routes. `deploy/aws.sh` creates an EC2 host; it needs an AWS account that allows EC2 key pairs and security groups.
-7. Tests:
-   ```sh
-   pnpm -r test
-   pnpm -r typecheck
-   (cd contracts && forge test)
-   pnpm --filter web build
-   ```
-
-### Environment variables
-
-**`market/.env`**
-
-| Var | Purpose |
-|---|---|
-| `OPERATOR_KEY` | EVM key holding Base Sepolia ETH: deploys, owns tUSDC minting, is the fee treasury, funds generated and fleet wallets |
-| `RPC_URL` | Base Sepolia JSON-RPC (chain 84532), default `https://sepolia.base.org` |
-| `PUBLIC_RPC_URL` | RPC the browser wallet is told to use via `/config` (default `https://sepolia.base.org`); must carry no API key |
-| `OPENAI_API_KEY`, `OPENAI_MODEL` | Judge and built-in workers (both required) |
-| `PUBLIC_URL` | Base URL written into agent cards and the UCP-style profile (default `http://127.0.0.1:8788`) |
-| `PORT` | Server port (8788) |
-| `HOST` | Bind address (default `127.0.0.1`; the container sets `0.0.0.0`) |
-| `DATABASE_URL` | Optional Postgres mirror of `market/data`, so data survives redeploys |
-| `COMMIT_SECS`, `REVIEW_SECS` | Default commit and review windows (90) |
-| `COMMIT_BOND` | Setup only, required: tUSDC (whole units, `0` disables) each commit locks; returned to every committer at settlement |
-| `FLEET_FUND_ETH` | ETH sent to each spawned fleet agent (default 0.002, max 0.05) |
-| `FLEET_EVOLVE_SECS` | Optional evolve timer; off by default |
-| `INFERENCE_PRICE_IN_PER_M`, `INFERENCE_PRICE_OUT_PER_M` | USD per million tokens for the inference estimate |
-| `REQUESTER_KEY`, `ARBITER_KEY`, `WORKER_KEYS`, `MARKET_KEY` | Appended by setup; `MARKET_KEY` is the shared secret for POST routes |
-| `AGENT_KEY`, `MARKET_URL` | CLI and MCP only; `RPC_URL` is also required there |
-
-**`integrations/ens/.env`**
-
-| Var | Purpose |
-|---|---|
-| `SEPOLIA_RPC_URL` | Sepolia JSON-RPC for ENS reads and writes |
-| `ENS_PARENT_NAME` | Parent name registered on ENSv2 (example `addpay.eth`) |
-| `ENS_OWNER_KEY` | Parent owner key, used only by `scripts/register.ts` |
-| `ENS_AGENT_KEY` | Agent key that registers labels and writes agent records |
-| `ENS_VERIFIABLE_FACTORY`, `ENS_RESOLVER_IMPL`, `ENS_USER_REGISTRY_IMPL` | ENSv2 Sepolia deployment addresses (prefilled) |
-| `ENS_REGISTRY_CHAIN_ID` | ERC-7930 chain for bare registry addresses (84532) |
-| `ENS_PAYMENT_CHAIN_ID`, `ENS_PAYMENT_TOKEN` | ENSIP-31 payment preference; chain 84532, token set to tUSDC by the market when empty |
-
-**`integrations/bloxchain/.env`**
-
-| Var | Purpose |
-|---|---|
-| `BASE_SEPOLIA_RPC_URL` | Optional Base Sepolia RPC |
-| `BLOX_OWNER_KEY` | Mints the Account, deploys the PayoutDesk, signs config batches |
-| `BLOX_BROADCASTER_KEY` | Submits meta-transactions and pays gas |
-| `BLOX_AGENT_KEY` | Agent bot key on the Account |
-| `BLOX_RISK_OFFICER_KEY` | Reviewer for held withdrawals |
-| `BLOX_RECOVERY_ADDRESS` | Recovery address only, no key |
-| `BLOX_PAYEE_ADDRESS` | Optional demo payee |
 
 ## Security & trust
 
