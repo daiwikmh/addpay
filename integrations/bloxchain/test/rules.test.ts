@@ -59,8 +59,7 @@ test("role batch creates roles before wallets and grants", () => {
 });
 
 test("PayoutDesk compiles and exposes the governed selectors", () => {
-  const { PayoutDesk, TestUSDC } = compile();
-  assert.ok(TestUSDC.bytecode.length > 2);
+  const { PayoutDesk } = compile();
   const names = PayoutDesk.abi.filter((x) => x.type === "function").map((x) => (x as { name: string }).name);
   for (const fn of Object.keys(FUNCTIONS)) assert.ok(names.includes(fn), fn);
 });

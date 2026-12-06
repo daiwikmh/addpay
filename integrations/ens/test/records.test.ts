@@ -31,7 +31,6 @@ const card: AgentCard = {
   endpoints: { api: "https://x.example/api", mcp: "https://x.example/mcp", card: "https://x.example/card" },
   skills: ["summarise", "translate"],
   stats: { tasks: 12, wins: 5, earned: 840 },
-  uaid: "uaid:aid:abc",
   registrations: [{ registry: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", id: "167" }],
   status: "active",
 };
@@ -114,7 +113,7 @@ test("stats diff writes only changes", () => {
 });
 
 test("data diff writes payment-preference once", () => {
-  const pref = paymentPreference([{ chainId: 296, token: "0x0000000000000000000000000000000000001234" }]);
+  const pref = paymentPreference([{ chainId: 84532, token: "0x0000000000000000000000000000000000001234" }]);
   const calls = decode(planWrites(name, { texts: {}, data: {} }, { texts: {}, data: { "payment-preference": pref } }));
   assert.deepEqual(calls.map((c) => c.functionName), ["setData"]);
   assert.deepEqual(planWrites(name, { texts: {}, data: { "payment-preference": pref } }, { texts: {}, data: { "payment-preference": pref } }), []);
@@ -151,6 +150,6 @@ test("parseRegistrations tolerates bad input", () => {
 });
 
 test("non-EVM registries are skipped, not fatal", () => {
-  const t = agentTexts({ ...card, registrations: [{ registry: "hcs:testnet:0.0.9", id: "4" }, ...card.registrations] }, 1);
+  const t = agentTexts({ ...card, registrations: [{ registry: "did:web:registry.example", id: "4" }, ...card.registrations] }, 1);
   assert.equal(Object.keys(t).filter((k) => k.startsWith("agent-registration[")).length, 1);
 });

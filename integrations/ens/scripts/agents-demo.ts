@@ -15,7 +15,6 @@ const name = await syncAgent({
   },
   skills: ["summarise", "translate"],
   stats: { tasks: 12, wins: 5, earned: 840 },
-  uaid: null,
   registrations: [],
 });
 console.log(name ?? "sync failed");

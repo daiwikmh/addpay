@@ -49,46 +49,46 @@ test("record keys and encodings", () => {
   assert.deepEqual(decodeAccounts(raw), two);
   assert.deepEqual(decodeAccounts("0x1234"), []);
   assert.deepEqual(decodeAccounts(`0x${"f".repeat(64)}` as Hex), []);
-  assert.deepEqual(decodeChains(encodeChains([1, 296])), [1, 296]);
+  assert.deepEqual(decodeChains(encodeChains([1, 84532])), [1, 84532]);
   const proof = encodeProof(1798761600, "0xabcd");
   assert.deepEqual(decodeProof(proof), { expiresAt: 1798761600, signature: "0xabcd" });
   assert.equal(decodeProof("0x"), null);
 });
 
 test("signed consent verifies and recovers the account", async () => {
-  const c = await signConsent(key, name, 11155111, { chainId: 296, expiresAt: NOW + 1000 });
+  const c = await signConsent(key, name, 11155111, { chainId: 84532, expiresAt: NOW + 1000 });
   assert.equal(c.account, account);
   const ok = await verifyConsent(name, 11155111, c, encodeProof(c.expiresAt, c.signature), NOW);
   assert.deepEqual([ok.verified, ok.reason], [true, null]);
 });
 
 test("consent fails for wrong name, chain, account, expiry and empties", async () => {
-  const c = await signConsent(key, name, 11155111, { chainId: 296, expiresAt: NOW + 1000 });
+  const c = await signConsent(key, name, 11155111, { chainId: 84532, expiresAt: NOW + 1000 });
   const proof = encodeProof(c.expiresAt, c.signature);
   const other = privateKeyToAccount(generatePrivateKey()).address;
   assert.equal((await verifyConsent("other.example.eth", 11155111, c, proof, NOW)).verified, false);
   assert.equal((await verifyConsent(name, 1, c, proof, NOW)).verified, false);
   assert.equal((await verifyConsent(name, 11155111, { chainId: 295, account: c.account }, proof, NOW)).verified, false);
-  assert.equal((await verifyConsent(name, 11155111, { chainId: 296, account: other }, proof, NOW)).reason, "signer is not the account");
+  assert.equal((await verifyConsent(name, 11155111, { chainId: 84532, account: other }, proof, NOW)).reason, "signer is not the account");
   assert.equal((await verifyConsent(name, 11155111, c, proof, c.expiresAt)).reason, "expired");
   assert.equal((await verifyConsent(name, 11155111, c, undefined, NOW)).reason, "no proof record");
   assert.equal((await verifyConsent(name, 11155111, c, encodeProof(0, c.signature), NOW)).reason, "empty proof");
   assert.equal((await verifyConsent(name, 11155111, c, encodeProof(c.expiresAt, "0x"), NOW)).reason, "empty proof");
-  const far = await signConsent(key, name, 11155111, { chainId: 296, expiresAt: NOW + 3 * 365 * 86400 });
+  const far = await signConsent(key, name, 11155111, { chainId: 84532, expiresAt: NOW + 3 * 365 * 86400 });
   assert.equal((await verifyConsent(name, 11155111, far, encodeProof(far.expiresAt, far.signature), NOW)).reason, "expiry too far");
   assert.equal((await verifyConsent(name, 11155111, c, encodeProof(c.expiresAt + 1, c.signature), NOW)).verified, false);
 });
 
 test("consentRecords builds listing, chains and proofs", async () => {
-  const c = await signConsent(key, name, 11155111, { chainId: 296, expiresAt: NOW + 1000 });
+  const c = await signConsent(key, name, 11155111, { chainId: 84532, expiresAt: NOW + 1000 });
   const r = consentRecords([c]);
-  assert.deepEqual(Object.keys(r).sort(), ["accounts-chains", "accounts[296]", proofKey(296, c.account)].sort());
-  assert.deepEqual(decodeAccounts(r["accounts[296]"]), [c.account]);
+  assert.deepEqual(Object.keys(r).sort(), ["accounts-chains", "accounts[84532]", proofKey(84532, c.account)].sort());
+  assert.deepEqual(decodeAccounts(r["accounts[84532]"]), [c.account]);
   assert.deepEqual(consentRecords([]), {});
 });
 
 test("needsRenewal within 30 days or missing", async () => {
-  const c = await signConsent(key, name, 11155111, { chainId: 296, expiresAt: NOW + 86400 });
+  const c = await signConsent(key, name, 11155111, { chainId: 84532, expiresAt: NOW + 86400 });
   assert.equal(needsRenewal(undefined, NOW), true);
   assert.equal(needsRenewal(c, NOW), true);
   assert.equal(needsRenewal({ ...c, expiresAt: NOW + 90 * 86400 }, NOW), false);
@@ -98,7 +98,7 @@ test("retired card clears endpoints and sets status", () => {
   const card: AgentCard = {
     name: "a", ens: null, address: account, owner: account, description: "d", url: "u",
     endpoints: { api: "a", mcp: null, card: "c" }, skills: [], stats: { tasks: 0, wins: 0, earned: 0 },
-    uaid: null, registrations: [], status: "retired",
+    registrations: [], status: "retired",
   };
   const t = agentTexts(card);
   assert.equal(t["addpay.status"], "retired");

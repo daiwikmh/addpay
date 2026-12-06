@@ -6,7 +6,7 @@ import type { Abi, Hex } from "viem";
 
 const require = createRequire(import.meta.url);
 const sourceDir = fileURLToPath(new URL("../contracts/", import.meta.url));
-const names = ["TestUSDC", "PayoutDesk"] as const;
+const names = ["PayoutDesk"] as const;
 
 export type Artifact = { abi: Abi; bytecode: Hex };
 

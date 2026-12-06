@@ -25,7 +25,7 @@ const checks: { check: string; to: Address; call: Hex; allowed: boolean; from?: 
   { check: "setAddress coin 60", to: ctx.resolver, call: addr(COIN_ETH), allowed: true },
   { check: "setText url", to: ctx.resolver, call: text("url"), allowed: false },
   { check: "setText avatar", to: ctx.resolver, call: text("avatar"), allowed: false },
-  { check: "setData accounts[296] proof", to: ctx.resolver, call: data("accounts[296][0x0000000000000000000000000000000000000001]"), allowed: true },
+  { check: "setData accounts[84532] proof", to: ctx.resolver, call: data("accounts[84532][0x0000000000000000000000000000000000000001]"), allowed: true },
   { check: "setData any key (root role)", to: ctx.resolver, call: data("other"), allowed: true },
   { check: "setAddress coin 0", to: ctx.resolver, call: addr(0n), allowed: false },
   {

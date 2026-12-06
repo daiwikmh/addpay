@@ -64,7 +64,6 @@ export function cardFromProfile(
     },
     skills: (t["addpay.skills"] ?? "").split(",").filter(Boolean),
     stats: { tasks: Number(t["addpay.tasks"] ?? 0), wins: Number(t["addpay.wins"] ?? 0), earned: Number(t["addpay.earned"] ?? 0) },
-    uaid: t["addpay.uaid"] || null,
     registrations: parseRegistrations(t["addpay.registrations"]),
     ...(t["addpay.status"] === "retired" || t["addpay.status"] === "active" ? { status: t["addpay.status"] } : {}),
     verified,

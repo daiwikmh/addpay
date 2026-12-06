@@ -8,7 +8,6 @@ export const ADDPAY_KEYS = [
   "addpay.earned",
   "addpay.name",
   "addpay.skills",
-  "addpay.uaid",
   "addpay.registrations",
   "addpay.status",
 ] as const;
@@ -26,7 +25,7 @@ export const GRANTED_TEXT_KEYS = [
 
 export const GRANTED_DATA_KEYS = [PAYMENT_KEY, "accounts-chains"] as const;
 
-export const REGISTRY_CHAIN_DEFAULT = 296;
+export const REGISTRY_CHAIN_DEFAULT = 84532;
 
 export const COIN_ETH = 60n;
 
@@ -124,7 +123,6 @@ export function addpayTexts(a: AgentCard): Record<string, string | null> {
     "addpay.earned": String(a.stats.earned),
     "addpay.name": a.name,
     "addpay.skills": a.skills.join(","),
-    "addpay.uaid": a.uaid,
     "addpay.registrations": a.registrations.length ? JSON.stringify(a.registrations) : null,
     "addpay.status": a.status ?? null,
   };
@@ -173,7 +171,6 @@ export function cardOf(a: AddPayAgent | AgentCard): AgentCard {
     endpoints: { api: "", mcp: null, card: "" },
     skills: [],
     stats: { tasks: a.tasks, wins: a.wins, earned: a.earned },
-    uaid: null,
     registrations: [],
   };
 }

@@ -15,9 +15,9 @@ import {
   metaTxDeadlineFor,
   roleConfigBatchExecutionParams,
 } from "@bloxchain/sdk";
-import { erc20Abi, parseEther, type Abi, type Address, type Chain, type Hex, type PublicClient, type WalletClient } from "viem";
+import { parseEther, type Abi, type Address, type Chain, type Hex, type PublicClient, type WalletClient } from "viem";
 import { compile } from "./contracts.ts";
-import { FUNCTIONS, GRANTS, TIMELOCK_SEC, USDC, guardActions, roleActions, selector, type Fn } from "./rules.ts";
+import { FUNCTIONS, GRANTS, TIMELOCK_SEC, guardActions, roleActions, selector, type Fn } from "./rules.ts";
 
 export type Wallets = { owner: WalletClient; broadcaster: WalletClient; agent: WalletClient; riskOfficer: WalletClient };
 export type Catalog = { factory: Address; sendGas: bigint; guardDefs: Address; rbacDefs: Address };
@@ -41,7 +41,7 @@ const BATCH_GAS = 9_000_000n;
 const BATCH_SEND_GAS = 14_000_000n;
 const addr = (w: WalletClient) => w.account!.address;
 
-export async function provision(client: PublicClient, chain: Chain, w: Wallets, recovery: Address, catalog: Catalog): Promise<Deployment> {
+export async function provision(client: PublicClient, chain: Chain, w: Wallets, recovery: Address, catalog: Catalog, usdc: Address): Promise<Deployment> {
   const owner = addr(w.owner);
   const txs: Record<string, Hex> = {};
   const mined = async (name: string, hash: Hex) => {
@@ -69,13 +69,8 @@ export async function provision(client: PublicClient, chain: Chain, w: Wallets, 
     const hash = await w.owner.deployContract({ abi, bytecode, args, account: w.owner.account!, chain });
     return (await mined(name, hash)).contractAddress!;
   };
-  const usdc = await deploy("usdc", artifacts.TestUSDC.abi, artifacts.TestUSDC.bytecode, [1_000_000n * USDC]);
   const desk = await deploy("desk", artifacts.PayoutDesk.abi, artifacts.PayoutDesk.bytecode, [usdc, account]);
   const rogueDesk = await deploy("rogueDesk", artifacts.PayoutDesk.abi, artifacts.PayoutDesk.bytecode, [usdc, account]);
-  await mined(
-    "fundDesk",
-    await w.owner.writeContract({ address: usdc, abi: erc20Abi, functionName: "transfer", args: [desk, 100_000n * USDC], account: w.owner.account!, chain }),
-  );
 
   const ownerSigned = async (handler: Hex, op: Hex, execution: Hex, executionParams: Hex, gas: bigint) => {
     const reader = new GuardController(client, w.owner, account, chain);

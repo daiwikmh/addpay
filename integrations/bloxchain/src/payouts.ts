@@ -20,8 +20,15 @@ export function enabledBlox(): boolean {
   );
 }
 
+const deployment = () => JSON.parse(readFileSync(deploymentsPath, "utf8"));
+
+export function payoutDesk(): { chainId: number; desk: string; usdc: string } {
+  const d = deployment();
+  return { chainId: d.chainId, desk: d.desk, usdc: d.usdc };
+}
+
 function governed(): Governed {
-  const d = JSON.parse(readFileSync(deploymentsPath, "utf8"));
+  const d = deployment();
   return {
     client,
     chain,
