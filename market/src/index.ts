@@ -13,6 +13,7 @@ import { authorized } from "./auth";
 import { commitKey, createMeta, specHashOf } from "./meta";
 import { awardBlocker } from "./rules";
 import { createSeal, matchesCommit, validSalt, wellFormed } from "./seal";
+import { closeStore, connectStore } from "./store";
 import { createState } from "./state";
 import { createTick } from "./tick";
 import { createWithdrawGuard } from "./withdraw";
@@ -29,6 +30,7 @@ const ids = loadDeployments();
 const client = hederaClient(config);
 const chain = createChain(config, ids);
 const log = createLog(client, config.MIRROR_URL, ids.topicId);
+console.log(`storage: ${(await connectStore()) ? "postgres" : "files"}`);
 const seal = createSeal();
 const meta = createMeta();
 const integrations = await createIntegrations();
@@ -329,4 +331,10 @@ registerFleet(app, { fleet, integrations });
 registerWallet(app, { config, ids, network: network(), chain, seal });
 tick.start();
 await app.listen({ port: config.PORT, host: process.env.HOST || "127.0.0.1" });
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.once(signal, async () => {
+    await app.close();
+    await closeStore();
+    process.exit(0);
+  });
 console.log(`market on :${config.PORT} (ens ${integrations.flags.ens ? "on" : "off"}, bloxchain ${integrations.flags.bloxchain ? "on" : "off"})`);
