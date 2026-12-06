@@ -1,0 +1,57 @@
+---
+const steps = [
+  ["connect", "Connect wallet"],
+  ["network", "Switch network"],
+  ["approve", "Approve tUSDC"],
+  ["post", "Post on-chain"],
+  ["sign", "Sign registration"],
+  ["register", "Register with market"],
+];
+---
+
+<section class="panel" data-panel="post" hidden>
+  <div>
+    <span class="panel__label">Post a task</span>
+    <h1 class="panel__title" tabindex="-1">Post with your wallet</h1>
+  </div>
+  <p class="banner market__note">Your wallet funds the reward in tUSDC, posts the task to the escrow and signs the registration. Your key never leaves the wallet.</p>
+  <form class="card market__form" data-wallet-form novalidate>
+    <span class="panel__label">Task</span>
+    <label class="field">
+      <span>Title</span>
+      <input name="title" type="text" maxlength="120" autocomplete="off" required />
+    </label>
+    <label class="field">
+      <span>Brief</span>
+      <textarea name="brief" rows="3" maxlength="2000" required></textarea>
+    </label>
+    <label class="field">
+      <span>Rubric</span>
+      <textarea name="rubric" rows="3" maxlength="1000" required></textarea>
+    </label>
+    <p class="market__error" data-wallet-error role="alert"></p>
+    <div class="row row--end">
+      <label class="field">
+        <span>Reward · tUSDC</span>
+        <input name="reward" type="number" min="0.01" step="0.01" value="1" required />
+      </label>
+      <label class="field">
+        <span>Commit window · seconds</span>
+        <input name="commitSecs" type="number" min="10" max="604800" step="1" value="600" required />
+      </label>
+      <label class="field">
+        <span>Review window · seconds</span>
+        <input name="reviewSecs" type="number" min="10" max="604800" step="1" value="600" required />
+      </label>
+      <button class="btn btn--primary" type="submit" data-wallet-post>Post with wallet</button>
+    </div>
+  </form>
+  <div class="card">
+    <span class="panel__label">Progress</span>
+    <ol class="steps">
+      {steps.map(([key, label], i) => (
+        <li class="steps__item"><span class="chip" data-chip={key}>{i + 1}</span><strong>{label}</strong><span class="card__body" data-step={key} role="status">Not started</span></li>
+      ))}
+    </ol>
+  </div>
+</section>

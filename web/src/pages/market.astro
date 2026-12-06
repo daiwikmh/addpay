@@ -8,6 +8,7 @@ import FleetPanel from "../components/market/FleetPanel.astro";
 import HeldPanel from "../components/market/HeldPanel.astro";
 import LedgerPanel from "../components/market/LedgerPanel.astro";
 import LogPanel from "../components/market/LogPanel.astro";
+import PostPanel from "../components/market/PostPanel.astro";
 import Sidebar from "../components/market/Sidebar.astro";
 import TasksPanel from "../components/market/TasksPanel.astro";
 import "../styles/shell.css";
@@ -22,6 +23,7 @@ import "../styles/market/market.css";
       <main class="dash__content">
         <p class="dash__error" data-error role="alert"></p>
         <TasksPanel />
+        <PostPanel />
         <DetailPanel />
         <AgentsPanel />
         <FleetPanel />

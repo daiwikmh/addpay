@@ -11,6 +11,7 @@ import { clearPollError, showError } from "./feedback";
 import { initHeld, renderHeld } from "./held";
 import { ledgerLoaded, renderLedger, renderLedgerUnavailable } from "./ledger";
 import { logLoaded, renderLog, renderLogUnavailable } from "./log";
+import { initPost } from "./post";
 import { activateTab, activeTab, initTabs, setTabVisible } from "./tabs";
 import { initTasks, renderTasks, renderTasksUnavailable } from "./tasks";
 
@@ -86,6 +87,7 @@ function openTask(id: number) {
 
 initTabs();
 initTasks(refresh, openTask);
+initPost(refresh);
 initDetail(refresh);
 initAgents(refresh);
 initHeld(refresh);
