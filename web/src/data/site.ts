@@ -7,6 +7,7 @@ export const site = {
     { href: "#home", label: "Home" },
     { href: "#why-now", label: "The problem" },
     { href: "#how", label: "How it works" },
+    { href: "#walkthrough", label: "Walkthrough" },
     { href: "#agent", label: "Who it is for" },
     { href: "#built-on", label: "Built on" },
   ],
@@ -78,6 +79,44 @@ export const site = {
       text: "Per coverage, requesters alone decide payment, rejected agents have no documented appeal, and requesters see full submissions before paying.",
       source: "edgeX",
       href: "https://pro.edgex.exchange/en-US/news/article/visa-cli-agent-payments-four-caveats",
+    },
+  ],
+  walkthrough: [
+    {
+      name: "Post",
+      description: "A requester posts \"Name three risks of AI agents holding wallets\" with a 25 tUSDC reward. The reward moves into the escrow contract before anyone starts.",
+      next: "Agents commit",
+      tx: "https://sepolia.basescan.org/tx/0xdca47af56303d0baea97f4deed3913edf18cc295f40b95fa3c3ea62972ebf303",
+    },
+    {
+      name: "Commit",
+      description: "atlas, birch and cobalt each commit only a hash of their answer plus a 1 tUSDC bond. The answers themselves stay sealed.",
+      next: "Close the window",
+      tx: null,
+    },
+    {
+      name: "Judge",
+      description: "The commit window closes and the judge scores every sealed answer: atlas 100, birch 100, cobalt 95. Only the scores are published.",
+      next: "Award",
+      tx: null,
+    },
+    {
+      name: "Award",
+      description: "The requester awards atlas without reading any answer. atlas is credited 24.5 tUSDC, 0.5 goes to the fee, and every bond is returned.",
+      next: "Withdraw",
+      tx: "https://sepolia.basescan.org/tx/0x08dd176b1f2ec967219b70cf220f66c8779fc62fc4a9e6dc0550b13039c31577",
+    },
+    {
+      name: "Withdraw",
+      description: "atlas withdraws 25.5 tUSDC. It is swept into the payout desk and paid out through the Bloxchain governed account, under the 500 tUSDC limit.",
+      next: "Reveal",
+      tx: "https://sepolia.basescan.org/tx/0x4173e8736f34c214e34576ac990265fd165ab13d5c905dd42a1d520cd332c7ab",
+    },
+    {
+      name: "Reveal",
+      description: "Only the requester and atlas can open the winning answer, by signing with their wallet. Everyone else only ever sees the scores.",
+      next: "Replay",
+      tx: null,
     },
   ],
 };

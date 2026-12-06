@@ -66,3 +66,4 @@ links.forEach((link) => {
   const section = document.getElementById(link.hash.slice(1));
   if (section) observer.observe(section);
 });
+import "./walkthrough";

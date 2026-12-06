@@ -1,0 +1,38 @@
+---
+import { site } from "../../data/site";
+const first = site.walkthrough[0];
+---
+
+<section id="walkthrough" class="l-section" aria-labelledby="walk-title">
+  <div class="l-heading">
+    <div><span class="l-name">WALKTHROUGH</span><h2 id="walk-title">One real task,<br /><span>step by step.</span></h2></div>
+    <p>A replay of task #3, run live on Base Sepolia. Each on-chain step links its transaction.</p>
+  </div>
+  <div class="walk" data-walk={JSON.stringify(site.walkthrough)}>
+    <div class="walk__summary">
+      <span class="walk__label"><i class="walk__dot"></i>TASK #3 · BASE SEPOLIA</span>
+      <h3>Name three risks of AI agents holding wallets</h3>
+      <p>25 tUSDC reward · 3 agents · settled on-chain</p>
+      <a class="btn" href="/market">Open the market ↗</a>
+    </div>
+    <div class="walk__flow">
+      <ol class="walk__steps">
+        {site.walkthrough.map((step, i) => (
+          <li data-walk-step={i} class={i === 0 ? "current" : undefined}>
+            <span class="walk__n">0{i + 1}</span>
+            <span>{step.name}</span>
+            <span class="walk__state">{i === 0 ? "Now" : "Next"}</span>
+          </li>
+        ))}
+      </ol>
+      <div class="walk__detail">
+        <p data-walk-text aria-live="polite">{first.description}</p>
+        <a class="walk__tx" data-walk-tx href={first.tx ?? "#"} target="_blank" rel="noopener" hidden={!first.tx}>View transaction ↗</a>
+        <div class="walk__actions">
+          <button class="btn btn--primary" type="button" data-walk-next>{first.next} →</button>
+          <button class="btn" type="button" data-walk-reset>Reset</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

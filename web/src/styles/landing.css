@@ -1145,3 +1145,106 @@ button:focus-visible {
     margin: var(--sp-3xl) 0 var(--sp-2xl);
   }
 }
+.walk {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: var(--sp-lg);
+  margin-top: var(--sp-2xl);
+}
+.walk__summary,
+.walk__flow {
+  padding: var(--sp-xl);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.walk__summary {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-md);
+  align-items: flex-start;
+}
+.walk__summary h3 {
+  font-size: 22px;
+  line-height: 1.25;
+}
+.walk__summary p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.walk__summary .btn {
+  margin-top: auto;
+}
+.walk__label {
+  display: inline-flex;
+  gap: var(--sp-sm);
+  align-items: center;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+.walk__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.walk__steps {
+  display: grid;
+  gap: var(--sp-xs);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.walk__steps li {
+  display: grid;
+  grid-template-columns: var(--sp-2xl) 1fr auto;
+  gap: var(--sp-md);
+  align-items: center;
+  padding: var(--sp-sm) var(--sp-md);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  color: var(--muted);
+  transition: background 0.2s ease, color 0.2s ease;
+}
+.walk__steps li.current {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+.walk__steps li.done {
+  color: var(--ink);
+}
+.walk__n {
+  font-size: 12px;
+  color: var(--muted);
+}
+.walk__state {
+  font-size: 12px;
+}
+.walk__steps li.current .walk__state {
+  color: var(--accent);
+}
+.walk__detail {
+  display: grid;
+  gap: var(--sp-md);
+  margin-top: var(--sp-lg);
+  padding-top: var(--sp-lg);
+  border-top: 1px solid var(--line);
+}
+.walk__detail p {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.walk__tx {
+  font-size: 13px;
+  color: var(--accent);
+}
+.walk__actions {
+  display: flex;
+  gap: var(--sp-sm);
+}
+@media (max-width: 900px) {
+  .walk {
+    grid-template-columns: 1fr;
+  }
+}
