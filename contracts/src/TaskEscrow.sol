@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.24;
 
-import {IHederaTokenService} from "hedera-forking/IHederaTokenService.sol";
-import {HederaResponseCodes} from "hedera-forking/HederaResponseCodes.sol";
-import {IERC20} from "hedera-forking/IERC20.sol";
+interface IERC20 {
+    function transfer(address to, uint256 amount) external returns (bool);
+    function transferFrom(address from, address to, uint256 amount) external returns (bool);
+}
 
 contract TaskEscrow {
-    IHederaTokenService private constant HTS = IHederaTokenService(address(0x167));
     uint256 public constant FEE_BPS = 200;
     uint256 public constant MAX_COMMITS = 16;
     uint256 public constant ARBITER_GRACE = 1 days;
@@ -38,7 +38,6 @@ contract TaskEscrow {
     address public immutable treasury;
     address public immutable arbiter;
     uint256 public immutable BOND;
-    bool public initialized;
     uint256 public nextId = 1;
     uint256 public bonded;
     mapping(uint256 => Task) public tasks;
@@ -55,7 +54,6 @@ contract TaskEscrow {
     event Withdrawn(address account, uint256 amount);
 
     error Unauthorized();
-    error HtsFailed(int64 code);
     error TransferFailed();
     error ZeroAddress();
     error ZeroReward();
@@ -81,13 +79,6 @@ contract TaskEscrow {
         treasury = treasury_;
         arbiter = arbiter_;
         BOND = bond_;
-    }
-
-    function init() external payable {
-        if (msg.sender != owner || initialized) revert Unauthorized();
-        initialized = true;
-        int64 code = HTS.associateToken(address(this), usdc);
-        if (code != HederaResponseCodes.SUCCESS) revert HtsFailed(code);
     }
 
     function post(uint256 reward, uint64 commitDeadline, uint64 reviewDeadline, bytes32 specHash)

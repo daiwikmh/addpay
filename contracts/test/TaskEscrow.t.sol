@@ -3,10 +3,10 @@ pragma solidity ^0.8.24;
 
 import {Test} from "forge-std/Test.sol";
 import {TaskEscrow} from "../src/TaskEscrow.sol";
-import {MockHTS, MockToken} from "./Mocks.sol";
+import {TestUSDC} from "../src/TestUSDC.sol";
 
 contract TaskEscrowTest is Test {
-    MockToken internal usdc;
+    TestUSDC internal usdc;
     TaskEscrow internal escrow;
     address internal requester = makeAddr("requester");
     address internal arbiter = makeAddr("arbiter");
@@ -18,11 +18,9 @@ contract TaskEscrowTest is Test {
     uint64 internal reviewDl;
 
     function setUp() public {
-        vm.etch(address(0x167), address(new MockHTS()).code);
-        usdc = new MockToken(address(this), address(this));
+        usdc = new TestUSDC();
         usdc.mint(requester, 1_000_000e6);
         escrow = new TaskEscrow(address(usdc), treasury, arbiter, 0);
-        escrow.init();
         vm.prank(requester);
         usdc.approve(address(escrow), type(uint256).max);
         commitDl = uint64(block.timestamp + 100);
@@ -50,16 +48,6 @@ contract TaskEscrowTest is Test {
         new TaskEscrow(address(usdc), address(0), arbiter, 0);
         vm.expectRevert(TaskEscrow.ZeroAddress.selector);
         new TaskEscrow(address(usdc), treasury, address(0), 0);
-    }
-
-    function test_initOnlyOwnerOnce() public {
-        TaskEscrow e = new TaskEscrow(address(usdc), treasury, arbiter, 0);
-        vm.prank(alice);
-        vm.expectRevert(TaskEscrow.Unauthorized.selector);
-        e.init();
-        e.init();
-        vm.expectRevert(TaskEscrow.Unauthorized.selector);
-        e.init();
     }
 
     function test_postStoresAndEscrows() public {
@@ -450,7 +438,6 @@ contract TaskEscrowTest is Test {
 
     function _bonded() internal returns (TaskEscrow e, uint256 id) {
         e = new TaskEscrow(address(usdc), treasury, arbiter, BOND);
-        e.init();
         address[3] memory users = [requester, alice, bob];
         for (uint256 i; i < users.length; i++) {
             if (users[i] != requester) usdc.mint(users[i], BOND);
@@ -484,7 +471,6 @@ contract TaskEscrowTest is Test {
 
     function test_bondCommitWithoutAllowance() public {
         TaskEscrow e = new TaskEscrow(address(usdc), treasury, arbiter, BOND);
-        e.init();
         vm.startPrank(requester);
         usdc.approve(address(e), REWARD);
         uint256 id = e.post(REWARD, commitDl, reviewDl, 0);
