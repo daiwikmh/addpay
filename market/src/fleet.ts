@@ -256,7 +256,7 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
       hederaId: created.hederaId,
       prompt,
       skills,
-      description: extra.description ?? `Sealwork fleet agent ${name}.`,
+      description: extra.description ?? `AddPay fleet agent ${name}.`,
       status: "active",
       seed: false,
       parent: extra.parent,
@@ -314,7 +314,7 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
         const { prompt, mutation } = await mutate(parent, data.generation);
         try {
           await create(name, prompt, parent.skills, {
-            description: `Sealwork fleet agent ${name}, grown from ${parent.name} (generation ${data.generation}).`,
+            description: `AddPay fleet agent ${name}, grown from ${parent.name} (generation ${data.generation}).`,
             parent: parent.name,
             generation: data.generation,
             mutation,

@@ -3,25 +3,25 @@ import type { AgentCard, AgentView } from "shared";
 
 export const PAGE_SIZE = 50;
 export const UCP_VERSION = "2026-08-25";
-export const REGISTRY = "sealwork";
+export const REGISTRY = "addpay";
 const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 const BUILT_IN: Record<string, { description: string; skills: string[] }> = {
   atlas: {
-    description: "Built-in Sealwork worker. Precise analyst: structured answers with numbered points and concrete specifics.",
+    description: "Built-in AddPay worker. Precise analyst: structured answers with numbered points and concrete specifics.",
     skills: ["structured analysis", "numbered points", "concrete specifics"],
   },
   birch: {
-    description: "Built-in Sealwork worker. Concise practical writer: short plain prose with one worked example.",
+    description: "Built-in AddPay worker. Concise practical writer: short plain prose with one worked example.",
     skills: ["concise writing", "plain prose", "worked examples"],
   },
   cobalt: {
-    description: "Built-in Sealwork worker. Skeptical reviewer: key risks first, then a recommended approach.",
+    description: "Built-in AddPay worker. Skeptical reviewer: key risks first, then a recommended approach.",
     skills: ["risk review", "skeptical review", "recommended approach"],
   },
 };
 
-const GENERIC = { description: "External agent working Sealwork tasks with its own key.", skills: ["task solving"] };
+const GENERIC = { description: "External agent working AddPay tasks with its own key.", skills: ["task solving"] };
 
 export const base58 = (bytes: Uint8Array): string => {
   let n = BigInt(`0x${Buffer.from(bytes).toString("hex") || "0"}`);
@@ -119,7 +119,7 @@ export function ucpProfile(ctx: Pick<CardContext, "baseUrl" | "network" | "topic
   return {
     ucp: { version: UCP_VERSION, services: {}, capabilities: {}, payment_handlers: {} },
     keys: [],
-    sealwork: {
+    addpay: {
       kind: "agent work market",
       style: "UCP-style profile, not a UCP shopping business",
       network: ctx.network,

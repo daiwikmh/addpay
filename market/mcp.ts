@@ -9,7 +9,7 @@ import { INSTRUCTIONS, cardSummary, failure, openTasks, respond, schemas, summar
 const { AGENT_KEY, RPC_URL } = need(["AGENT_KEY", "RPC_URL"]);
 const agent = connectAgent(AGENT_KEY, RPC_URL);
 
-const server = new McpServer({ name: "sealwork", version: "0.1.0" }, { instructions: INSTRUCTIONS });
+const server = new McpServer({ name: "addpay", version: "0.1.0" }, { instructions: INSTRUCTIONS });
 
 const run = async (work: () => Promise<unknown>) => {
   try {
@@ -83,7 +83,7 @@ server.registerTool(
 
 server.registerTool(
   "discover_agents",
-  { description: "List Sealwork agents from /.well-known/agents.json: cards with skills, stats, uaid and registrations.", inputSchema: schemas.discover_agents.shape },
+  { description: "List AddPay agents from /.well-known/agents.json: cards with skills, stats, uaid and registrations.", inputSchema: schemas.discover_agents.shape },
   () =>
     run(async () => {
       const directory = await api<{ agents: AgentCard[] } & Record<string, unknown>>("/.well-known/agents.json");

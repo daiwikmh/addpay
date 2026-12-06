@@ -38,7 +38,7 @@ const ask = async (app: ReturnType<typeof build>["app"], taskId: number, signer:
   });
 
 test("result message lines are fixed", () => {
-  assert.equal(resultMessage(7, 296, 123), "sealwork.result.v1\ntaskId:7\nchainId:296\nissuedAt:123");
+  assert.equal(resultMessage(7, 296, 123), "addpay.result.v1\ntaskId:7\nchainId:296\nissuedAt:123");
 });
 
 test("result route is exempt from the secret header", () => {

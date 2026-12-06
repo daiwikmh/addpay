@@ -65,7 +65,7 @@ async function main() {
 
   const topicId = (
     await (
-      await new TopicCreateTransaction().setTopicMemo("sealwork events").setSubmitKey(operatorKey.publicKey).execute(client)
+      await new TopicCreateTransaction().setTopicMemo("addpay events").setSubmitKey(operatorKey.publicKey).execute(client)
     ).getReceipt(client)
   ).topicId!.toString();
 

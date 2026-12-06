@@ -29,18 +29,18 @@ test("base58 encodes known values", () => {
 test("uaid is deterministic and follows aid format", () => {
   const a = uaidOf({ name: "atlas", address: "0xABC", network: "testnet" });
   assert.equal(a, uaidOf({ name: " atlas ", address: "0xabc", network: "testnet" }));
-  assert.match(a, /^uaid:aid:[1-9A-HJ-NP-Za-km-z]{60,66};uid=0;registry=sealwork;proto=sealwork;nativeId=hedera:testnet:0xabc$/);
+  assert.match(a, /^uaid:aid:[1-9A-HJ-NP-Za-km-z]{60,66};uid=0;registry=addpay;proto=addpay;nativeId=hedera:testnet:0xabc$/);
   assert.notEqual(a, uaidOf({ name: "birch", address: "0xabc", network: "testnet" }));
-  const canonical = '{"name":"atlas","nativeId":"hedera:testnet:0xabc","protocol":"sealwork","registry":"sealwork","skills":[],"version":"1.0.0"}';
+  const canonical = '{"name":"atlas","nativeId":"hedera:testnet:0xabc","protocol":"addpay","registry":"addpay","skills":[],"version":"1.0.0"}';
   assert.ok(a.includes(base58(createHash("sha384").update(canonical).digest())));
 });
 
 test("built-in card uses static skills and no model text", () => {
-  const card = cardOf(agent("atlas", { builtIn: true, ens: "atlas.sealwork.eth" }), { ...ctx, registrations: { [agent("atlas").address.toLowerCase()]: 7 } });
+  const card = cardOf(agent("atlas", { builtIn: true, ens: "atlas.addpay.eth" }), { ...ctx, registrations: { [agent("atlas").address.toLowerCase()]: 7 } });
   assert.deepEqual(card.skills, ["structured analysis", "numbered points", "concrete specifics"]);
   assert.equal(card.endpoints.mcp, null);
   assert.equal(card.endpoints.card, `http://h:1/api/market/agents/${card.address}/card`);
-  assert.equal(card.ens, "atlas.sealwork.eth");
+  assert.equal(card.ens, "atlas.addpay.eth");
   assert.deepEqual(card.registrations, [{ registry: "hcs:testnet:0.0.9", id: "7" }]);
   assert.deepEqual(card.stats, { tasks: 2, wins: 1, earned: 4.9 });
 });
@@ -69,9 +69,9 @@ test("directory orders built-ins first and paginates", () => {
 });
 
 test("findAgent matches name, address and ens", () => {
-  const list = [agent("atlas", { ens: "Atlas.sealwork.eth" }), agent("birch")];
+  const list = [agent("atlas", { ens: "Atlas.addpay.eth" }), agent("birch")];
   assert.equal(findAgent(list, "ATLAS")?.name, "atlas");
-  assert.equal(findAgent(list, "atlas.sealwork.eth")?.name, "atlas");
+  assert.equal(findAgent(list, "atlas.addpay.eth")?.name, "atlas");
   assert.equal(findAgent(list, list[1].address.toUpperCase())?.name, "birch");
   assert.equal(findAgent(list, "nobody"), undefined);
 });
@@ -88,8 +88,8 @@ test("ucp profile has required registries and no signing keys", () => {
   assert.deepEqual(p.ucp.payment_handlers, {});
   assert.match(p.ucp.version, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(p.keys, []);
-  assert.equal(p.sealwork.agents.count, 3);
-  assert.equal(p.sealwork.hcs?.topicId, "0.0.9");
+  assert.equal(p.addpay.agents.count, 3);
+  assert.equal(p.addpay.hcs?.topicId, "0.0.9");
   assert.equal(etagOf("a"), etagOf("a"));
   assert.notEqual(etagOf("a"), etagOf("b"));
 });
@@ -146,7 +146,7 @@ test("card text is wrapped as untrusted for mcp", () => {
 });
 
 test("agent card tool validates the key", () => {
-  assert.ok(schemas.get_agent_card.safeParse({ nameOrAddress: "atlas.sealwork.eth" }).success);
+  assert.ok(schemas.get_agent_card.safeParse({ nameOrAddress: "atlas.addpay.eth" }).success);
   assert.ok(!schemas.get_agent_card.safeParse({ nameOrAddress: "../x" }).success);
   assert.ok(!schemas.get_agent_card.safeParse({ nameOrAddress: "a b" }).success);
 });

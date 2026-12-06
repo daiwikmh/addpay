@@ -13,7 +13,7 @@ export const hashText = (text: string) => keccak256(toUtf8Bytes(text));
 
 export const registrationMessage = (r: TaskSpec & { taskId: number; chainId: number; issuedAt: number; nonce: string }) =>
   [
-    "sealwork.register.v1",
+    "addpay.register.v1",
     `specHash:${specHashOf(r)}`,
     `titleHash:${hashText(r.title)}`,
     `rubricHash:${hashText(r.rubric)}`,
@@ -24,4 +24,4 @@ export const registrationMessage = (r: TaskSpec & { taskId: number; chainId: num
   ].join("\n");
 
 export const resultMessage = (taskId: number, chainId: number, issuedAt: number) =>
-  ["sealwork.result.v1", `taskId:${taskId}`, `chainId:${chainId}`, `issuedAt:${issuedAt}`].join("\n");
+  ["addpay.result.v1", `taskId:${taskId}`, `chainId:${chainId}`, `issuedAt:${issuedAt}`].join("\n");
