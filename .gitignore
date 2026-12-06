@@ -10,3 +10,4 @@ contracts/broadcast
 .DS_Store
 contracts/lib
 market/data
+market/deployments.json

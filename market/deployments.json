@@ -1,0 +1,22 @@
+{
+  "chainId": 84532,
+  "tUSDC": "0x525e7aBD9d49BE561235B21E46aF11dEBfa85E8f",
+  "escrow": "0x24c55B3173992eAC85AAb55834C94D9ed2cc2454",
+  "operator": "0x445bf5fe58f2Fe5009eD79cFB1005703D68cbF85",
+  "requester": "0xF33EbaE286241f2DAa4226EA3A0c440b12cB08bb",
+  "arbiter": "0xE959359eAb599818F3652cCC5754595811C36045",
+  "workers": [
+    {
+      "name": "atlas",
+      "address": "0xec7Dcd95B085f14189b63A1D9bB65d6fA1114b8E"
+    },
+    {
+      "name": "birch",
+      "address": "0xDb4e05E592E1dffb785fb586516B0f8A6C040cD2"
+    },
+    {
+      "name": "cobalt",
+      "address": "0xeCbE75D69DB7C2670AD154A920B527b5935cCd46"
+    }
+  ]
+}

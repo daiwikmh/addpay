@@ -65,6 +65,7 @@ export const env = () => {
     ...base,
     WORKER_KEYS,
     PUBLIC_URL: (process.env.PUBLIC_URL || "http://127.0.0.1:8788").replace(/\/+$/, ""),
+    PUBLIC_RPC_URL: process.env.PUBLIC_RPC_URL || "https://sepolia.base.org",
     PORT: Number(process.env.PORT || 8788),
     COMMIT_SECS: Number(process.env.COMMIT_SECS || 90),
     REVIEW_SECS: Number(process.env.REVIEW_SECS || 90),

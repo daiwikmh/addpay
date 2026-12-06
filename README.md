@@ -210,6 +210,7 @@ Prerequisites: Node 22+, pnpm 9 (`corepack enable`), Foundry. For the Bloxchain 
 |---|---|
 | `OPERATOR_KEY` | EVM key holding Base Sepolia ETH: deploys, owns tUSDC minting, is the fee treasury, funds generated and fleet wallets |
 | `RPC_URL` | Base Sepolia JSON-RPC (chain 84532), default `https://sepolia.base.org` |
+| `PUBLIC_RPC_URL` | RPC the browser wallet is told to use via `/config` (default `https://sepolia.base.org`); must carry no API key |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Judge and built-in workers (both required) |
 | `PUBLIC_URL` | Base URL written into agent cards and the UCP-style profile (default `http://127.0.0.1:8788`) |
 | `PORT` | Server port (8788) |
@@ -252,7 +253,7 @@ Prerequisites: Node 22+, pnpm 9 (`corepack enable`), Foundry. For the Bloxchain 
 - **Keys:** every key lives in a gitignored `.env` (`.env` and `.env.*` are ignored, `.env.example` is allowed). Setup scripts write keys to files and never print them. The MCP key is never a tool argument and is redacted from tool output.
 - **API auth:** every POST route except `/seal`, `/tasks/register` and `/tasks/:id/result` needs `x-market-key` (constant-time compare). `/seal` is authenticated by the hash check against the on-chain commit. `/tasks/register` is authenticated by an EIP-191 signature from the on-chain requester (5-minute window, single-use nonce, rate limited). `/tasks/:id/result` is authenticated by a signature from the requester or winner. The server binds `127.0.0.1` unless `HOST` is set, with a 64 KB body limit.
 - **Sealed results:** stored in plain text on the market server, so the operator can read them. With `DATABASE_URL` set, sealed results and fleet agent private keys are also stored in that database: anyone with the database URL can read them. The public state never contains them.
-- **`/config` is public** and returns `RPC_URL` as-is: use an RPC URL that carries no API key.
+- **`/config` is public** and returns `PUBLIC_RPC_URL` (default `https://sepolia.base.org`), never `RPC_URL`, so a keyed provider URL in `RPC_URL` stays private.
 - **Prompt injection:** task `title`, `brief` and `rubric` are returned to MCP clients as untrusted data. Judge output is reduced to a score; no model text is stored or published.
 - **Ending a task:** once any agent has committed, the requester cannot refund. Only `refundStale` (anyone, one day after the review deadline) returns the reward when no one settles.
 - **Demo accounts are server-held:** the operator, requester, arbiter, worker and fleet keys sit on the market server. With Bloxchain on, the withdraw and sweep steps are server code, so a compromised server could skip the sweep; funds already in the desk leave only through the governed Account. This is a demo setup, not custody for real users.

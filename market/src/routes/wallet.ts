@@ -10,7 +10,7 @@ import type { SealStore } from "../seal";
 const MIN_WINDOW_SECS = 10;
 
 interface Deps {
-  config: Pick<Env, "MARKET_KEY" | "RPC_URL">;
+  config: Pick<Env, "MARKET_KEY" | "PUBLIC_RPC_URL">;
   ids: Pick<MarketDeployments, "escrow" | "tUSDC">;
   chainId: number;
   chain: Pick<Chain, "task">;
@@ -28,7 +28,7 @@ export function registerWallet(app: FastifyInstance, { config, ids, chainId, cha
   app.get("/api/market/config", (): MarketConfig => ({
     chainId,
     network: networkOf(chainId),
-    rpcUrl: config.RPC_URL,
+    rpcUrl: config.PUBLIC_RPC_URL,
     escrow: ids.escrow,
     token: ids.tUSDC,
     tokenDecimals: 6,

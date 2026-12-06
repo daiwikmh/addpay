@@ -20,7 +20,7 @@ function build() {
   };
   const app = Fastify();
   registerWallet(app, {
-    config: { MARKET_KEY: KEY, RPC_URL: "https://relay.example" },
+    config: { MARKET_KEY: KEY, PUBLIC_RPC_URL: "https://relay.example" },
     ids: { escrow: "0x00000000000000000000000000000000000000e5", tUSDC: "0x0000000000000000000000000000000000000009" },
     chainId: 84532,
     chain: { task: async (id: number) => (tasks[id] ?? Promise.reject(new Error("none"))) as never },
