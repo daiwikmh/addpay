@@ -19,26 +19,26 @@ test("holds and canGrant need the admin nybble, not the role", () => {
 });
 
 test("only granted keys are shareable", () => {
-  assert.equal(shareKeyOf("sealwork.skills").role, ROLE_SET_TEXT);
+  assert.equal(shareKeyOf("addpay.skills").role, ROLE_SET_TEXT);
   assert.equal(shareKeyOf("payment-preference").role, ROLE_SET_DATA);
   assert.throws(() => shareKeyOf("avatar"));
 });
 
 test("setter calldata targets the key", () => {
-  const d = decodeFunctionData({ abi: resolverAbi, data: shareSetter("x.eth", shareKeyOf("sealwork.skills")) });
-  assert.deepEqual([d.functionName, d.args?.[1]], ["setText", "sealwork.skills"]);
+  const d = decodeFunctionData({ abi: resolverAbi, data: shareSetter("x.eth", shareKeyOf("addpay.skills")) });
+  assert.deepEqual([d.functionName, d.args?.[1]], ["setText", "addpay.skills"]);
   const e = decodeFunctionData({ abi: resolverAbi, data: shareSetter("x.eth", shareKeyOf("payment-preference")) });
   assert.equal(e.functionName, "setData");
 });
 
 test("plan: agent signs with admin, owner otherwise, none if nothing to do", () => {
-  const keys = ["sealwork.skills", "description"];
+  const keys = ["addpay.skills", "description"];
   assert.equal(planShare(keys, {}, adminOf(ROLE_SET_TEXT), true).signer, "agent");
   assert.equal(planShare(keys, {}, 0n, true).signer, "owner");
   assert.equal(planShare(keys, {}, 0n, false).signer, "none");
   assert.equal(planShare(["payment-preference"], {}, adminOf(ROLE_SET_TEXT), true).signer, "owner");
-  const done = planShare(keys, { "sealwork.skills": true, description: true }, 0n, true);
+  const done = planShare(keys, { "addpay.skills": true, description: true }, 0n, true);
   assert.deepEqual([done.signer, done.keys.length], ["none", 0]);
-  assert.deepEqual(planShare(keys, { description: true }, 0n, true).keys.map((k) => k.key), ["sealwork.skills"]);
+  assert.deepEqual(planShare(keys, { description: true }, 0n, true).keys.map((k) => k.key), ["addpay.skills"]);
   assert.equal(planShare(["description", "description"], {}, 0n, true).keys.length, 1);
 });

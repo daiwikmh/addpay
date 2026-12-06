@@ -101,7 +101,7 @@ test("retired card clears endpoints and sets status", () => {
     uaid: null, registrations: [], status: "retired",
   };
   const t = agentTexts(card);
-  assert.equal(t["sealwork.status"], "retired");
+  assert.equal(t["addpay.status"], "retired");
   assert.equal(t["agent-endpoint[web]"], "");
   assert.equal(t["agent-endpoint[api]"], "");
   assert.equal(t["agent-context"], "");

@@ -1,16 +1,16 @@
 import { concat, encodeFunctionData, keccak256, parseAbi, stringToBytes, toBytes, toHex, type Address, type Hex } from "viem";
 import type { AgentCard, AgentRegistration } from "../../../packages/shared/src/market";
 
-export const SEALWORK_KEYS = [
-  "sealwork.owner",
-  "sealwork.tasks",
-  "sealwork.wins",
-  "sealwork.earned",
-  "sealwork.name",
-  "sealwork.skills",
-  "sealwork.uaid",
-  "sealwork.registrations",
-  "sealwork.status",
+export const ADDPAY_KEYS = [
+  "addpay.owner",
+  "addpay.tasks",
+  "addpay.wins",
+  "addpay.earned",
+  "addpay.name",
+  "addpay.skills",
+  "addpay.uaid",
+  "addpay.registrations",
+  "addpay.status",
 ] as const;
 
 export const ENDPOINT_PROTOCOLS = ["web", "mcp", "api", "card"] as const;
@@ -21,7 +21,7 @@ export const GRANTED_TEXT_KEYS = [
   "description",
   "agent-context",
   ...ENDPOINT_PROTOCOLS.map((p) => `agent-endpoint[${p}]`),
-  ...SEALWORK_KEYS,
+  ...ADDPAY_KEYS,
 ] as const;
 
 export const GRANTED_DATA_KEYS = [PAYMENT_KEY, "accounts-chains"] as const;
@@ -52,7 +52,7 @@ export interface Profile {
   data?: Record<string, Hex>;
 }
 
-export interface SealworkAgent {
+export interface AddPayAgent {
   address: string;
   name: string;
   owner: string;
@@ -116,17 +116,17 @@ function registrationEntry(r: AgentRegistration, registryChain: number): [string
   }
 }
 
-export function sealworkTexts(a: AgentCard): Record<string, string | null> {
+export function addpayTexts(a: AgentCard): Record<string, string | null> {
   return {
-    "sealwork.owner": a.owner,
-    "sealwork.tasks": String(a.stats.tasks),
-    "sealwork.wins": String(a.stats.wins),
-    "sealwork.earned": String(a.stats.earned),
-    "sealwork.name": a.name,
-    "sealwork.skills": a.skills.join(","),
-    "sealwork.uaid": a.uaid,
-    "sealwork.registrations": a.registrations.length ? JSON.stringify(a.registrations) : null,
-    "sealwork.status": a.status ?? null,
+    "addpay.owner": a.owner,
+    "addpay.tasks": String(a.stats.tasks),
+    "addpay.wins": String(a.stats.wins),
+    "addpay.earned": String(a.stats.earned),
+    "addpay.name": a.name,
+    "addpay.skills": a.skills.join(","),
+    "addpay.uaid": a.uaid,
+    "addpay.registrations": a.registrations.length ? JSON.stringify(a.registrations) : null,
+    "addpay.status": a.status ?? null,
   };
 }
 
@@ -152,7 +152,7 @@ export function agentTexts(a: AgentCard, registryChain = REGISTRY_CHAIN_DEFAULT)
     description: a.description,
     "agent-context": a.description ? agentContext(a) : null,
     ...Object.fromEntries(ENDPOINT_PROTOCOLS.map((p) => [`agent-endpoint[${p}]`, endpoints[p]])),
-    ...sealworkTexts(a),
+    ...addpayTexts(a),
     ...Object.fromEntries(a.registrations.flatMap((r) => registrationEntry(r, registryChain))),
   };
   const kept = Object.entries(all).filter((e): e is [string, string] => Boolean(e[1]));
@@ -161,7 +161,7 @@ export function agentTexts(a: AgentCard, registryChain = REGISTRY_CHAIN_DEFAULT)
   return { ...Object.fromEntries(kept), ...Object.fromEntries(cleared) };
 }
 
-export function cardOf(a: SealworkAgent | AgentCard): AgentCard {
+export function cardOf(a: AddPayAgent | AgentCard): AgentCard {
   if ("stats" in a) return a;
   return {
     name: a.name,

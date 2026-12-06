@@ -20,8 +20,8 @@ export const WITHDRAW_LIMIT = 500n * USDC;
 export const TIMELOCK_SEC = 86_400n;
 
 export const FUNCTIONS = {
-  withdraw: { signature: "withdraw(address,uint256)", operation: "SEALWORK_WITHDRAW" },
-  withdrawLarge: { signature: "withdrawLarge(address,uint256)", operation: "SEALWORK_WITHDRAW_LARGE" },
+  withdraw: { signature: "withdraw(address,uint256)", operation: "ADDPAY_WITHDRAW" },
+  withdrawLarge: { signature: "withdrawLarge(address,uint256)", operation: "ADDPAY_WITHDRAW_LARGE" },
 } as const;
 
 export type Fn = keyof typeof FUNCTIONS;

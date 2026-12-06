@@ -51,10 +51,10 @@ export function cardFromProfile(
 ): ResolvedAgent {
   const t = profile.texts;
   return {
-    name: t["sealwork.name"] || name.split(".")[0],
+    name: t["addpay.name"] || name.split(".")[0],
     ens: name,
     address: profile.addr ?? "",
-    owner: t["sealwork.owner"] ?? "",
+    owner: t["addpay.owner"] ?? "",
     description: t.description ?? "",
     url: t["agent-endpoint[web]"] ?? "",
     endpoints: {
@@ -62,11 +62,11 @@ export function cardFromProfile(
       mcp: t["agent-endpoint[mcp]"] || null,
       card: t["agent-endpoint[card]"] ?? "",
     },
-    skills: (t["sealwork.skills"] ?? "").split(",").filter(Boolean),
-    stats: { tasks: Number(t["sealwork.tasks"] ?? 0), wins: Number(t["sealwork.wins"] ?? 0), earned: Number(t["sealwork.earned"] ?? 0) },
-    uaid: t["sealwork.uaid"] || null,
-    registrations: parseRegistrations(t["sealwork.registrations"]),
-    ...(t["sealwork.status"] === "retired" || t["sealwork.status"] === "active" ? { status: t["sealwork.status"] } : {}),
+    skills: (t["addpay.skills"] ?? "").split(",").filter(Boolean),
+    stats: { tasks: Number(t["addpay.tasks"] ?? 0), wins: Number(t["addpay.wins"] ?? 0), earned: Number(t["addpay.earned"] ?? 0) },
+    uaid: t["addpay.uaid"] || null,
+    registrations: parseRegistrations(t["addpay.registrations"]),
+    ...(t["addpay.status"] === "retired" || t["addpay.status"] === "active" ? { status: t["addpay.status"] } : {}),
     verified,
     registryChecks: extra.registryChecks ?? [],
     accounts: extra.accounts ?? [],
@@ -126,7 +126,7 @@ export async function resolveAgent(
     if (!name) return null;
     const profile = await read(name, GRANTED_TEXT_KEYS, []);
     if (!profile.addr && Object.keys(profile.texts).length === 0) return null;
-    const claimed = opts.registrations ?? parseRegistrations(profile.texts["sealwork.registrations"]);
+    const claimed = opts.registrations ?? parseRegistrations(profile.texts["addpay.registrations"]);
     const keys = claimed.map((r) => registrationKey(r, registryChain()));
     const links = keys.length ? await read(name, keys, []) : { texts: {} };
     const verified = keys.length > 0 && keys.every((k) => Boolean(links.texts[k]));

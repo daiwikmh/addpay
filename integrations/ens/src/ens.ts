@@ -189,7 +189,7 @@ function paymentData(): Record<string, Hex> {
   return { [PAYMENT_KEY]: paymentPreference([{ chainId: Number(process.env.ENS_PAYMENT_CHAIN_ID ?? REGISTRY_CHAIN_DEFAULT), token }]) };
 }
 
-export async function syncSealworkAgent(card: AgentCard, consents: Consent[] = []) {
+export async function syncAddPayAgent(card: AgentCard, consents: Consent[] = []) {
   const agent = walletFor("ENS_AGENT_KEY");
   const ctx = await parentContext();
   const label = agentLabel(card.name);

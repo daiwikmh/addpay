@@ -4,7 +4,7 @@ pragma solidity 0.8.35;
 import "@openzeppelin/contracts/token/ERC20/ERC20.sol";
 
 contract TestUSDC is ERC20 {
-    constructor(uint256 supply) ERC20("Sealwork Test USDC", "tUSDC") {
+    constructor(uint256 supply) ERC20("AddPay Test USDC", "tUSDC") {
         _mint(msg.sender, supply);
     }
 

@@ -1,7 +1,7 @@
 import type { Hex } from "viem";
-import { RECORD_CHAIN_ID, syncSealworkAgent } from "./ens";
+import { RECORD_CHAIN_ID, syncAddPayAgent } from "./ens";
 import { encodeProof, signConsent, verifyConsent, type Consent } from "./accounts";
-import { agentLabel, cardOf, type SealworkAgent } from "./records";
+import { agentLabel, cardOf, type AddPayAgent } from "./records";
 import type { AgentCard } from "../../../packages/shared/src/market";
 
 export { resolveAgent, listAgents } from "./discover";
@@ -22,9 +22,9 @@ export async function verifyAgentConsent(agentName: string, c: Consent): Promise
   return check.verified;
 }
 
-export async function syncAgent(agent: AgentCard | SealworkAgent, consents: Consent[] = []): Promise<string | null> {
+export async function syncAgent(agent: AgentCard | AddPayAgent, consents: Consent[] = []): Promise<string | null> {
   try {
-    const synced = await syncSealworkAgent(cardOf(agent), consents);
+    const synced = await syncAddPayAgent(cardOf(agent), consents);
     return synced ? synced.name : null;
   } catch (e) {
     console.error(`ens syncAgent ${agent.name}:`, e instanceof Error ? e.message : e);

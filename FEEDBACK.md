@@ -1,13 +1,13 @@
 # FEEDBACK
 
-Developer feedback from building Sealwork (Dec 2026). Each item is something we actually ran into.
+Developer feedback from building AddPay (Dec 2026). Each item is something we actually ran into.
 
 Form (the owner submits it):
 - Bloxchain Builder Feedback Form: https://forms.gle/DKkTisEkeEeh7nay7
 
 Link this file (`FEEDBACK.md` at the repo root) in the form.
 
-## Bloxchain Protocol — developer feedback (Sealwork)
+## Bloxchain Protocol — developer feedback (AddPay)
 
 This feedback comes from building `integrations/bloxchain/`. That package mints an official BasicAccount, configures two runtime roles (AGENT, RISK_OFFICER), allowlists one custom contract, and runs allowed, held and rejected flows.
 

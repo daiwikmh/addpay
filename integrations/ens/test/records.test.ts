@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { decodeFunctionData, type Hex } from "viem";
 import {
   GRANTED_TEXT_KEYS,
-  SEALWORK_KEYS,
+  ADDPAY_KEYS,
   addrConflict,
   agentLabel,
   agentTexts,
@@ -15,7 +15,7 @@ import {
   registrationKey,
   registryId,
   resolverAbi,
-  sealworkTexts,
+  addpayTexts,
 } from "../src/records";
 import { cardFromProfile, parseRegistrations } from "../src/discover";
 import type { AgentCard } from "../../../packages/shared/src/market";
@@ -35,11 +35,11 @@ const card: AgentCard = {
   registrations: [{ registry: "0x8004A169FB4a3325136EB29fA0ceB6D2e539a432", id: "167" }],
   status: "active",
 };
-const name = "alpha.sealwork.eth";
+const name = "alpha.addpay.eth";
 const decode = (calls: Hex[]) => calls.map((data) => decodeFunctionData({ abi: resolverAbi, data }));
 
 test("dnsEncode matches wire format", () => {
-  assert.equal(dnsEncode(name), "0x05616c706861087365616c776f726b0365746800");
+  assert.equal(dnsEncode(name), "0x05616c706861066164647061790365746800");
 });
 
 test("erc7930 matches ENSIP-25 and ENSIP-31 vectors", () => {
@@ -80,18 +80,18 @@ test("agentTexts follows ENSIP-26 and ENSIP-25", () => {
   assert.ok(t["agent-context"].startsWith("# alpha\nSummarises documents"));
   assert.ok(t["agent-context"].includes("- Skills: summarise, translate"));
   assert.equal(t["agent-registration[0x000100000101148004a169fb4a3325136eb29fa0ceb6d2e539a432][167]"], "1");
-  assert.equal(t["sealwork.skills"], "summarise,translate");
-  assert.equal(t["sealwork.tasks"], "12");
+  assert.equal(t["addpay.skills"], "summarise,translate");
+  assert.equal(t["addpay.tasks"], "12");
 });
 
 test("empty fields are not written", () => {
   const t = agentTexts(cardOf({ address: host, name: "a", owner: host, tasks: 1, wins: 0, earned: 0 }));
-  assert.deepEqual(Object.keys(t).sort(), ["sealwork.earned", "sealwork.name", "sealwork.owner", "sealwork.tasks", "sealwork.wins"]);
+  assert.deepEqual(Object.keys(t).sort(), ["addpay.earned", "addpay.name", "addpay.owner", "addpay.tasks", "addpay.wins"]);
 });
 
-test("sealworkTexts keys are all granted keys", () => {
-  assert.deepEqual(Object.keys(sealworkTexts(card)).sort(), [...SEALWORK_KEYS].sort());
-  assert.ok(SEALWORK_KEYS.every((k) => (GRANTED_TEXT_KEYS as readonly string[]).includes(k)));
+test("addpayTexts keys are all granted keys", () => {
+  assert.deepEqual(Object.keys(addpayTexts(card)).sort(), [...ADDPAY_KEYS].sort());
+  assert.ok(ADDPAY_KEYS.every((k) => (GRANTED_TEXT_KEYS as readonly string[]).includes(k)));
 });
 
 test("fresh name writes every record and addr", () => {
@@ -110,7 +110,7 @@ test("unchanged profile writes nothing", () => {
 test("stats diff writes only changes", () => {
   const next = { ...card, stats: { tasks: 13, wins: 5, earned: 900 } };
   const calls = decode(planWrites(name, { texts: agentTexts(card), addr: host }, { texts: agentTexts(next), addr: host }));
-  assert.deepEqual(calls.map((c) => [c.args[1], c.args[2]]), [["sealwork.tasks", "13"], ["sealwork.earned", "900"]]);
+  assert.deepEqual(calls.map((c) => [c.args[1], c.args[2]]), [["addpay.tasks", "13"], ["addpay.earned", "900"]]);
 });
 
 test("data diff writes payment-preference once", () => {

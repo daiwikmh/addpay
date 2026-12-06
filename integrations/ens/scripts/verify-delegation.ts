@@ -15,7 +15,7 @@ const addr = (coin: bigint) => encodeFunctionData({ abi: resolverAbi, functionNa
 
 const agentAdmin = await pc.readContract({ address: ctx.resolver, abi: resolverAbi, functionName: "hasRoles", args: [0n, adminOf(ROLE_SET_TEXT), agent] });
 const grantee = process.env.ENS_SHARE_GRANTEE as Address | undefined;
-const sharedKeys = (process.env.ENS_SHARE_KEYS ?? "sealwork.skills").split(",");
+const sharedKeys = (process.env.ENS_SHARE_KEYS ?? "addpay.skills").split(",");
 const stranger: Address = "0x000000000000000000000000000000000000dEaD";
 const unshared = GRANTED_TEXT_KEYS.find((k) => !sharedKeys.includes(k))!;
 
