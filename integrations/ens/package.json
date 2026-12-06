@@ -1,0 +1,27 @@
+{
+  "name": "sealwork-ens",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "register": "tsx --env-file=.env scripts/register.ts",
+    "agents-demo": "tsx --env-file-if-exists=.env scripts/agents-demo.ts",
+    "read": "tsx --env-file-if-exists=.env scripts/read.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit -p .",
+    "discover": "tsx --env-file-if-exists=.env scripts/discover.ts",
+    "sign-consent": "tsx scripts/sign-consent.ts",
+    "share-records": "tsx --env-file=.env scripts/share-records.ts",
+    "verify-delegation": "tsx --env-file=.env scripts/verify-delegation.ts"
+  },
+  "dependencies": {
+    "viem": "^2.23.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  },
+  "exports": {
+    "./*": "./src/*.ts"
+  }
+}
