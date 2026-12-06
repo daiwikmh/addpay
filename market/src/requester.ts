@@ -22,7 +22,7 @@ export const specBlocker = (spec: NewSpec, reward: number, commitSecs: number, r
 };
 
 export function connectRequester(agentKey: string, rpcUrl: string) {
-  const provider = new JsonRpcProvider(rpcUrl);
+  const provider = new JsonRpcProvider(rpcUrl, undefined, { cacheTimeout: -1 });
   const wallet = new Wallet(evmKey(agentKey), provider);
   const deployed = loadDeployments();
   const escrow = escrowContract(deployed.escrow, wallet);

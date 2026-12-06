@@ -1,8 +1,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { JsonRpcProvider, Wallet } from "ethers";
-import type { MarketState, TaskView } from "shared";
-import { escrowContract, evmKey, fromUnits } from "./chain";
+import { Contract, JsonRpcProvider, Wallet } from "ethers";
+import { resultMessage, type MarketState, type TaskView } from "shared";
+import { ERC20, escrowContract, evmKey, fromUnits } from "./chain";
 import { loadDeployments } from "./env";
 import { newSalt, sealHash, type Sealed } from "./seal";
 
@@ -38,7 +38,7 @@ export const submitBlocker = (task: TaskView | undefined, agent: string, now: nu
 };
 
 export function connectAgent(agentKey: string, rpcUrl: string) {
-  const wallet = new Wallet(evmKey(agentKey), new JsonRpcProvider(rpcUrl));
+  const wallet = new Wallet(evmKey(agentKey), new JsonRpcProvider(rpcUrl, undefined, { cacheTimeout: -1 }));
   let cached: ReturnType<typeof escrowContract> | undefined;
   const escrowOf = () => (cached ??= escrowContract(loadDeployments().escrow, wallet));
   const address = wallet.address;
@@ -50,6 +50,8 @@ export function connectAgent(agentKey: string, rpcUrl: string) {
       if (blocker) throw new Error(blocker);
       const salt = newSalt();
       saveSeal(taskId, address, { result, salt });
+      const bond: bigint = await escrowOf().BOND();
+      if (bond > 0n) await (await new Contract(loadDeployments().tUSDC.address, ERC20, wallet).approve(escrowOf().target, bond, { gasLimit: 1_500_000 })).wait();
       const tx = await escrowOf().commit(Number(taskId), sealHash(result, salt), { gasLimit: 1_500_000 });
       await tx.wait();
       await postSeal(taskId, address, { result, salt });
@@ -75,6 +77,13 @@ export function connectAgent(agentKey: string, rpcUrl: string) {
       const tx = await escrowOf().withdraw({ gasLimit: 1_500_000 });
       await tx.wait();
       return tx.hash as string;
+    },
+    result: async (taskId: string) => {
+      const chainId = Number((await wallet.provider!.getNetwork()).chainId);
+      const issuedAt = Math.floor(Date.now() / 1000);
+      const signature = await wallet.signMessage(resultMessage(Number(taskId), chainId, issuedAt));
+      const body = JSON.stringify({ signer: address, issuedAt, signature });
+      return (await api<{ result: string }>(`/api/market/tasks/${taskId}/result`, { method: "POST", headers: { "content-type": "application/json" }, body })).result;
     },
   };
 }

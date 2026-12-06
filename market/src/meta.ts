@@ -1,5 +1,4 @@
-import type { HeldWithdrawal, Judgement } from "shared";
-import { keccak256, toUtf8Bytes } from "ethers";
+import { specHashOf, type HeldWithdrawal, type Judgement } from "shared";
 import { jsonFile } from "./store";
 
 export interface TaskMeta {
@@ -20,8 +19,7 @@ export interface Meta {
   held: HeldWithdrawal[];
 }
 
-export const specHashOf = (spec: { title: string; brief: string; rubric: string }) =>
-  keccak256(toUtf8Bytes(JSON.stringify({ title: spec.title, brief: spec.brief, rubric: spec.rubric })));
+export { specHashOf };
 
 export const knownTask = (meta: { data: Meta }, id: number, specHash: string) => {
   const info = meta.data.tasks[id];

@@ -1,5 +1,7 @@
-import { keccak256, toUtf8Bytes, verifyMessage } from "ethers";
-import { specHashOf } from "./meta";
+import { verifyMessage } from "ethers";
+import { registrationMessage } from "shared";
+
+export { hashText, registrationMessage } from "shared";
 
 export const WINDOW_SECS = 300;
 
@@ -14,20 +16,6 @@ export interface Registration {
   nonce: string;
   signature: string;
 }
-
-export const hashText = (text: string) => keccak256(toUtf8Bytes(text));
-
-export const registrationMessage = (r: Pick<Registration, "taskId" | "title" | "brief" | "rubric" | "chainId" | "issuedAt" | "nonce">) =>
-  [
-    "sealwork.register.v1",
-    `specHash:${specHashOf(r)}`,
-    `titleHash:${hashText(r.title)}`,
-    `rubricHash:${hashText(r.rubric)}`,
-    `taskId:${r.taskId}`,
-    `chainId:${r.chainId}`,
-    `issuedAt:${r.issuedAt}`,
-    `nonce:${r.nonce}`,
-  ].join("\n");
 
 export type Verdict = { ok: true; signer: string } | { ok: false; error: string };
 

@@ -14,7 +14,7 @@ import {
 import abi from "./TaskEscrow.abi.json";
 import { WORKER_NAMES, type Env, type MarketDeployments } from "./env";
 
-const ERC20 = ["function approve(address,uint256) returns (bool)"];
+export const ERC20 = ["function approve(address,uint256) returns (bool)"];
 const GAS = { gasLimit: 1_500_000 };
 const TX_TIMEOUT_MS = 60_000;
 
@@ -49,13 +49,15 @@ export interface ChainTask {
 }
 
 export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITER_KEY" | "WORKER_KEYS">, ids: MarketDeployments) {
-  const provider = new JsonRpcProvider(env.RPC_URL);
+  const provider = new JsonRpcProvider(env.RPC_URL, undefined, { cacheTimeout: -1 });
   const requester = new Wallet(evmKey(env.REQUESTER_KEY), provider);
   const arbiter = new Wallet(evmKey(env.ARBITER_KEY), provider);
   const workers: { name: string; wallet: Wallet }[] = env.WORKER_KEYS.map((key, i) => ({ name: WORKER_NAMES[i], wallet: new Wallet(evmKey(key), provider) }));
   const escrow = escrowContract(ids.escrow, provider);
   const usdc = new Contract(ids.tUSDC.address, ERC20, provider);
   const finished = new Map<number, ChainTask>();
+  let bondCache: bigint | null = null;
+  const bondUnits = async () => (bondCache ??= (await escrow.BOND()) as bigint);
   let tail: Promise<unknown> = Promise.resolve();
 
   const serial = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -123,6 +125,7 @@ export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITE
     },
     task: readTask,
     claimable: async (address: string) => fromUnits(await escrow.claimable(address)),
+    bond: async () => fromUnits(await bondUnits()),
     post: (reward: number, commitDeadline: number, reviewDeadline: number, specHash: string) =>
       serial(async () => {
         await send(as(requester, usdc).approve(ids.escrow, toUnits(reward), GAS));
@@ -135,7 +138,12 @@ export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITE
         throw new Error("no Posted event");
       }),
     commit: (agent: string, id: number, hash: string) =>
-      serial(async () => (await send(as(walletOf(agent)).commit(id, hash, GAS))).hash),
+      serial(async () => {
+        const wallet = walletOf(agent);
+        const bond = await bondUnits();
+        if (bond > 0n) await send(as(wallet, usdc).approve(ids.escrow, bond, GAS));
+        return (await send(as(wallet).commit(id, hash, GAS))).hash;
+      }),
     award: (id: number, agent: string) => serial(async () => (await send(as(requester).award(id, agent, GAS))).hash),
     arbitrate: (id: number, agent: string | null) =>
       serial(async () => (await send(as(arbiter).arbitrate(id, agent ?? ZeroAddress, GAS))).hash),

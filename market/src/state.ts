@@ -17,6 +17,7 @@ interface Deps {
 
 export function createState({ chain, seal, meta, flags, operator }: Deps) {
   let cached: { at: number; value: MarketState } | null = null;
+  let generation = 0;
   const nameOf = (address: string) =>
     chain.workers.find((w) => w.address.toLowerCase() === address.toLowerCase())?.name ?? agentName(address);
 
@@ -53,7 +54,6 @@ export function createState({ chain, seal, meta, flags, operator }: Deps) {
       byArbiter: winner ? (info?.byArbiter ?? false) : false,
       postTx: info?.postTx ?? null,
       settleTx: info?.settleTx ?? null,
-      result: seal.reveal(task.id, status, winner),
     };
   };
 
@@ -84,6 +84,8 @@ export function createState({ chain, seal, meta, flags, operator }: Deps) {
       tasks: tasks.reverse(),
       agents,
       feeBps: FEE_BPS,
+      requester: chain.requester,
+      bond: await chain.bond(),
       treasuryEarned: tasks.reduce((sum, t) => sum + (t.fee ?? 0), 0),
       integrations: flags(),
       held: meta.data.held,
@@ -93,11 +95,13 @@ export function createState({ chain, seal, meta, flags, operator }: Deps) {
   return {
     get: async () => {
       if (cached && Date.now() - cached.at < TTL_MS) return cached.value;
+      const started = generation;
       const value = await build();
-      cached = { at: Date.now(), value };
+      if (started === generation) cached = { at: Date.now(), value };
       return value;
     },
     invalidate: () => {
+      generation++;
       cached = null;
     },
   };

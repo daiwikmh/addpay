@@ -26,7 +26,6 @@ const task = (over: Partial<TaskView> = {}): TaskView => ({
   byArbiter: false,
   postTx: null,
   settleTx: null,
-  result: null,
   ...over,
 });
 

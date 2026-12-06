@@ -11,12 +11,13 @@ import {
 } from "@hashgraph/sdk";
 import { ContractFactory, JsonRpcProvider, Wallet, parseEther } from "ethers";
 import abi from "../src/TaskEscrow.abi.json";
-import { evmKey } from "../src/chain";
+import { evmKey, toUnits } from "../src/chain";
 import { WORKER_NAMES, deploymentsUrl, need, type MarketDeployments } from "../src/env";
 import { hederaClient } from "../src/hedera";
 
 const ENV_FILE = new URL("../.env", import.meta.url);
 const BYTECODE = new URL("../src/TaskEscrow.bytecode.txt", import.meta.url);
+const WORKER_TUSDC = 1_000_000_000;
 
 async function createAccount(client: Client) {
   const key = PrivateKey.generateECDSA();
@@ -31,10 +32,12 @@ async function createAccount(client: Client) {
 }
 
 async function main() {
-  const env = need(["OPERATOR_ID", "OPERATOR_KEY", "RPC_URL"]);
+  const env = need(["OPERATOR_ID", "OPERATOR_KEY", "RPC_URL", "COMMIT_BOND"]);
+  const bond = Number(env.COMMIT_BOND);
+  if (!Number.isFinite(bond) || bond < 0) throw new Error("COMMIT_BOND must be a number >= 0");
   const client = hederaClient(env);
   const operatorKey = PrivateKey.fromStringECDSA(env.OPERATOR_KEY);
-  const wallet = new Wallet(evmKey(env.OPERATOR_KEY), new JsonRpcProvider(env.RPC_URL));
+  const wallet = new Wallet(evmKey(env.OPERATOR_KEY), new JsonRpcProvider(env.RPC_URL, undefined, { cacheTimeout: -1 }));
 
   const requester = await createAccount(client);
   const arbiter = await createAccount(client);
@@ -54,12 +57,11 @@ async function main() {
   const tUSDC = tokenReceipt.tokenId!;
   const tUSDCAddress = `0x${tUSDC.toSolidityAddress()}`;
 
-  await (
-    await new TransferTransaction()
-      .addTokenTransfer(tUSDC, env.OPERATOR_ID, -1_000_000_000_000)
-      .addTokenTransfer(tUSDC, requester.id, 1_000_000_000_000)
-      .execute(client)
-  ).getReceipt(client);
+  const transfer = new TransferTransaction()
+    .addTokenTransfer(tUSDC, env.OPERATOR_ID, -1_000_000_000_000 - WORKER_TUSDC * workers.length)
+    .addTokenTransfer(tUSDC, requester.id, 1_000_000_000_000);
+  for (const w of workers) transfer.addTokenTransfer(tUSDC, w.id, WORKER_TUSDC);
+  await (await transfer.execute(client)).getReceipt(client);
 
   const topicId = (
     await (
@@ -69,7 +71,7 @@ async function main() {
 
   const raw = readFileSync(BYTECODE, "utf8").trim();
   const bytecode = raw.startsWith("0x") ? raw : `0x${raw}`;
-  const escrow = await new ContractFactory(abi, bytecode, wallet).deploy(tUSDCAddress, wallet.address, arbiter.address, { gasLimit: 4_000_000 });
+  const escrow = await new ContractFactory(abi, bytecode, wallet).deploy(tUSDCAddress, wallet.address, arbiter.address, toUnits(bond), { gasLimit: 4_000_000 });
   await escrow.waitForDeployment();
   await (await (escrow as unknown as { init: (o: object) => Promise<{ wait: () => Promise<unknown> }> }).init({ value: parseEther("20"), gasLimit: 4_000_000 })).wait();
 

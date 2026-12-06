@@ -9,9 +9,9 @@ import { specHashOf, type MetaStore } from "../meta";
 import { rateLimiter, verifyRegistration, type Registration } from "../register";
 import { settleHeader } from "../x402Sell";
 
-export const OPEN_ROUTES = new Set(["/api/market/tasks/register", "/api/market/paid/review"]);
+export const OPEN_ROUTES = new Set(["/api/market/tasks/register", "/api/market/paid/review", "/api/market/tasks/:id/result"]);
 
-const CHAIN_IDS: Record<string, number> = { mainnet: 295, testnet: 296, previewnet: 297 };
+export const CHAIN_IDS: Record<string, number> = { mainnet: 295, testnet: 296, previewnet: 297 };
 const REVIEW_TEXT_MAX = 4000;
 const REVIEW_RUBRIC_MAX = 1000;
 const SEEN_MAX = 10_000;

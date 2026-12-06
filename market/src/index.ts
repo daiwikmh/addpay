@@ -19,6 +19,7 @@ import { createWithdrawGuard } from "./withdraw";
 import { createWorkers } from "./workers";
 import { createFleet } from "./fleet";
 import { registerFleet } from "./routes/fleet";
+import { registerWallet } from "./routes/wallet";
 import { createEconomy } from "./economy";
 import { HIDDEN_KINDS } from "./ledger";
 import { OPEN_ROUTES, registerEconomy } from "./routes/economy";
@@ -71,6 +72,7 @@ const fleet = createFleet({
   integrations,
   llm,
   client,
+  token: ids.tUSDC.id,
   network: network(),
   context: () => cardContext(),
   seeds: WORKER_NAMES.map((name, i) => ({ name, key: config.WORKER_KEYS[i] })),
@@ -206,8 +208,7 @@ app.post("/api/market/tasks/:id/award", async (req, reply) => {
   state.invalidate();
   await emit({ v: 1, kind: "awarded", taskId, agent, detail: "requester awarded", tx });
   settled([agent]);
-  const view = (await state.get()).tasks.find((t) => t.id === taskId);
-  return { tx, result: view?.result ?? null };
+  return { tx, result: seal.peek(taskId, agent) };
 });
 
 app.post("/api/market/tasks/:id/seal", async (req, reply) => {
@@ -325,6 +326,7 @@ registerEconomy(app, {
 });
 economy.start();
 registerFleet(app, { fleet, integrations });
+registerWallet(app, { config, ids, network: network(), chain, seal });
 tick.start();
-await app.listen({ port: config.PORT, host: "127.0.0.1" });
+await app.listen({ port: config.PORT, host: process.env.HOST || "127.0.0.1" });
 console.log(`market on :${config.PORT} (ens ${integrations.flags.ens ? "on" : "off"}, bloxchain ${integrations.flags.bloxchain ? "on" : "off"})`);

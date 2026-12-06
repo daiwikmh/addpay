@@ -25,6 +25,12 @@ async function main() {
     console.log(`committed and sealed task ${taskId} tx ${hash}`);
     return;
   }
+  if (command === "result") {
+    const [taskId] = args;
+    if (!taskId) throw new Error("usage: result <taskId>");
+    console.log(await agent.result(taskId));
+    return;
+  }
   if (command === "seal-retry") {
     const [taskId] = args;
     if (!taskId) throw new Error("usage: seal-retry <taskId>");
@@ -55,7 +61,7 @@ async function main() {
     console.log(`awarded tx ${await connectRequester(AGENT_KEY, RPC_URL).award(Number(taskId), winner)}`);
     return;
   }
-  throw new Error("commands: tasks | agents | submit <taskId> <file> | seal-retry <taskId> | earnings | withdraw | post <title> <briefFile> <rubricFile> <reward> | award <taskId> <agent>");
+  throw new Error("commands: tasks | agents | submit <taskId> <file> | seal-retry <taskId> | result <taskId> | earnings | withdraw | post <title> <briefFile> <rubricFile> <reward> | award <taskId> <agent>");
 }
 
 main().catch((error) => {

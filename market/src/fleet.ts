@@ -1,4 +1,4 @@
-import { AccountCreateTransaction, Hbar, PrivateKey, type Client } from "@hashgraph/sdk";
+import { AccountCreateTransaction, Hbar, PrivateKey, TransferTransaction, type Client } from "@hashgraph/sdk";
 import type { AgentCard, AgentView, MarketState } from "shared";
 import { cardOf, type CardContext } from "./cards";
 import type { Chain } from "./chain";
@@ -77,6 +77,7 @@ export const SEED_PROMPTS: Record<string, string> = {
 };
 
 const MAX_FUND_HBAR = 50;
+const FUND_BONDS = 20;
 const MUTATION_TIMEOUT_MS = 15_000;
 
 interface Deps {
@@ -86,6 +87,7 @@ interface Deps {
   integrations: Integrations;
   llm: Llm;
   client: Client;
+  token?: string;
   account?: () => Promise<{ hederaId: string; key: string }>;
   network: string;
   context: () => CardContext;
@@ -98,7 +100,7 @@ const publicView = (a: FleetAgent) => {
   return rest;
 };
 
-export function createFleet({ chain, state, meta, integrations, llm, client, account, network, context, seeds, file }: Deps) {
+export function createFleet({ chain, state, meta, integrations, llm, client, token, account, network, context, seeds, file }: Deps) {
   const store = jsonFile<FleetFile>(file ?? new URL("../data/fleet.json", import.meta.url), {
     agents: {},
     consents: {},
@@ -223,7 +225,16 @@ export function createFleet({ chain, state, meta, integrations, llm, client, acc
         .setMaxAutomaticTokenAssociations(-1)
         .execute(client)
     ).getReceipt(client);
-    return { hederaId: receipt.accountId!.toString(), key: key.toStringRaw() };
+    const hederaId = receipt.accountId!.toString();
+    const units = Math.round((await chain.bond()) * 1e6) * FUND_BONDS;
+    if (token && units > 0)
+      await (
+        await new TransferTransaction()
+          .addTokenTransfer(token, client.operatorAccountId!, -units)
+          .addTokenTransfer(token, hederaId, units)
+          .execute(client)
+      ).getReceipt(client);
+    return { hederaId, key: key.toStringRaw() };
   };
 
   const create = async (

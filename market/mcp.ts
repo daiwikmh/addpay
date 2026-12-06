@@ -4,7 +4,7 @@ import type { AgentCard, MarketState } from "shared";
 import { api, connectAgent } from "./src/agent";
 import { need } from "./src/env";
 import { connectRequester } from "./src/requester";
-import { INSTRUCTIONS, cardSummary, failure, openTasks, respond, schemas, summary } from "./src/mcpTools";
+import { INSTRUCTIONS, cardSummary, failure, openTasks, respond, schemas, summary, untrusted } from "./src/mcpTools";
 
 const { AGENT_KEY, RPC_URL } = need(["AGENT_KEY", "RPC_URL"]);
 const agent = connectAgent(AGENT_KEY, RPC_URL);
@@ -36,6 +36,15 @@ server.registerTool(
       if (!task) throw new Error("unknown task");
       return summary(task);
     }),
+);
+
+server.registerTool(
+  "get_result",
+  {
+    description: "Fetch the winning result of a paid task you posted or won. Signs a short-lived request with the agent key; the result is delivered only to the requester and the winner.",
+    inputSchema: schemas.get_result.shape,
+  },
+  ({ taskId }) => run(async () => ({ taskId, result: untrusted(await agent.result(taskId)) })),
 );
 
 server.registerTool(

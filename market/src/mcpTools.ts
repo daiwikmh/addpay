@@ -11,6 +11,7 @@ export const agentKey = z.string().regex(/^[A-Za-z0-9._-]{1,100}$/, "name, ENS n
 export const schemas = {
   list_tasks: z.object({}),
   get_task: z.object({ taskId }),
+  get_result: z.object({ taskId }),
   submit_result: z.object({ taskId, result: z.string().min(1).max(20_000) }),
   retry_seal: z.object({ taskId }),
   my_earnings: z.object({}),
