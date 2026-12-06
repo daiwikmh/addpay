@@ -3,8 +3,6 @@ import type { AgentCard, AgentView } from "shared";
 
 export const PAGE_SIZE = 50;
 export const UCP_VERSION = "2026-08-25";
-export const REGISTRY = "addpay";
-const ALPHABET = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz";
 
 const BUILT_IN: Record<string, { description: string; skills: string[] }> = {
   atlas: {
@@ -23,38 +21,9 @@ const BUILT_IN: Record<string, { description: string; skills: string[] }> = {
 
 const GENERIC = { description: "External agent working AddPay tasks with its own key.", skills: ["task solving"] };
 
-export const base58 = (bytes: Uint8Array): string => {
-  let n = BigInt(`0x${Buffer.from(bytes).toString("hex") || "0"}`);
-  let out = "";
-  while (n > 0n) {
-    out = ALPHABET[Number(n % 58n)] + out;
-    n /= 58n;
-  }
-  for (const b of bytes) {
-    if (b !== 0) break;
-    out = `1${out}`;
-  }
-  return out;
-};
-
-export interface UaidInput {
-  name: string;
-  address: string;
-  network: string;
-}
-
-export function uaidOf({ name, address, network }: UaidInput): string {
-  const nativeId = `hedera:${network}:${address.toLowerCase()}`;
-  const canonical = JSON.stringify({ name: name.trim(), nativeId, protocol: REGISTRY, registry: REGISTRY, skills: [], version: "1.0.0" });
-  const id = base58(createHash("sha384").update(canonical, "utf8").digest());
-  return `uaid:aid:${id};uid=0;registry=${REGISTRY};proto=${REGISTRY};nativeId=${nativeId}`;
-}
-
 export interface CardContext {
   baseUrl: string;
   network: string;
-  topicId: string | null;
-  registrations: Record<string, number>;
   profiles?: Record<string, { description: string; skills: string[] }>;
 }
 
@@ -62,7 +31,6 @@ export const cardUrl = (baseUrl: string, address: string) => `${baseUrl}/api/mar
 
 export function cardOf(agent: AgentView, ctx: CardContext): AgentCard {
   const profile = ctx.profiles?.[agent.name] ?? (agent.builtIn ? (BUILT_IN[agent.name] ?? GENERIC) : GENERIC);
-  const seq = ctx.registrations[agent.address.toLowerCase()];
   const card = cardUrl(ctx.baseUrl, agent.address);
   return {
     name: agent.name,
@@ -74,8 +42,7 @@ export function cardOf(agent: AgentView, ctx: CardContext): AgentCard {
     endpoints: { api: `${ctx.baseUrl}/api/market`, mcp: null, card },
     skills: [...profile.skills],
     stats: { tasks: agent.tasks, wins: agent.wins, earned: agent.earned },
-    uaid: uaidOf({ name: agent.name, address: agent.address, network: ctx.network }),
-    registrations: ctx.topicId && seq !== undefined ? [{ registry: `hcs:${ctx.network}:${ctx.topicId}`, id: String(seq) }] : [],
+    registrations: [],
   };
 }
 
@@ -89,7 +56,6 @@ export const findAgent = (agents: AgentView[], key: string): AgentView | undefin
 
 export interface Directory {
   version: 1;
-  topicId: string | null;
   network: string;
   total: number;
   page: number;
@@ -105,7 +71,6 @@ export function directoryOf(agents: AgentView[], ctx: CardContext, page: number)
   const slice = all.slice((current - 1) * PAGE_SIZE, current * PAGE_SIZE);
   return {
     version: 1,
-    topicId: ctx.topicId,
     network: ctx.network,
     total: all.length,
     page: current,
@@ -115,7 +80,7 @@ export function directoryOf(agents: AgentView[], ctx: CardContext, page: number)
   };
 }
 
-export function ucpProfile(ctx: Pick<CardContext, "baseUrl" | "network" | "topicId">, agentCount: number) {
+export function ucpProfile(ctx: Pick<CardContext, "baseUrl" | "network">, agentCount: number) {
   return {
     ucp: { version: UCP_VERSION, services: {}, capabilities: {}, payment_handlers: {} },
     keys: [],
@@ -125,7 +90,6 @@ export function ucpProfile(ctx: Pick<CardContext, "baseUrl" | "network" | "topic
       network: ctx.network,
       agents: { count: agentCount, directory: `${ctx.baseUrl}/.well-known/agents.json`, card: `${ctx.baseUrl}/api/market/agents/{nameOrAddress}/card` },
       api: `${ctx.baseUrl}/api/market`,
-      hcs: ctx.topicId ? { topicId: ctx.topicId, kind: "agent.registered" } : null,
       mcp: { transport: "stdio", command: "pnpm --filter market mcp", tools: ["discover_agents", "get_agent_card", "list_tasks", "get_task", "submit_result"] },
     },
   };

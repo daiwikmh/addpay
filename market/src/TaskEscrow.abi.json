@@ -226,26 +226,6 @@
   },
   {
     "type": "function",
-    "name": "init",
-    "inputs": [],
-    "outputs": [],
-    "stateMutability": "payable"
-  },
-  {
-    "type": "function",
-    "name": "initialized",
-    "inputs": [],
-    "outputs": [
-      {
-        "name": "",
-        "type": "bool",
-        "internalType": "bool"
-      }
-    ],
-    "stateMutability": "view"
-  },
-  {
-    "type": "function",
     "name": "nextId",
     "inputs": [],
     "outputs": [
@@ -585,17 +565,6 @@
     "type": "error",
     "name": "HasCommits",
     "inputs": []
-  },
-  {
-    "type": "error",
-    "name": "HtsFailed",
-    "inputs": [
-      {
-        "name": "code",
-        "type": "int64",
-        "internalType": "int64"
-      }
-    ]
   },
   {
     "type": "error",

@@ -21,8 +21,8 @@ function build() {
   const app = Fastify();
   registerWallet(app, {
     config: { MARKET_KEY: KEY, RPC_URL: "https://relay.example" },
-    ids: { escrow: "0x00000000000000000000000000000000000000e5", tUSDC: { id: "0.0.9", address: "0x0000000000000000000000000000000000000009" } },
-    network: "testnet",
+    ids: { escrow: "0x00000000000000000000000000000000000000e5", tUSDC: "0x0000000000000000000000000000000000000009" },
+    chainId: 84532,
     chain: { task: async (id: number) => (tasks[id] ?? Promise.reject(new Error("none"))) as never },
     seal: { reveal: (id: number, status: string, agent: string | null) => (id === 1 && status === "Paid" && agent === winner.address ? "the work" : null) },
     now: () => NOW,
@@ -34,11 +34,11 @@ const ask = async (app: ReturnType<typeof build>["app"], taskId: number, signer:
   app.inject({
     method: "POST",
     url: `/api/market/tasks/${taskId}/result`,
-    payload: { signer: signer.address, issuedAt, signature: await signer.signMessage(resultMessage(taskId, 296, issuedAt)) },
+    payload: { signer: signer.address, issuedAt, signature: await signer.signMessage(resultMessage(taskId, 84532, issuedAt)) },
   });
 
 test("result message lines are fixed", () => {
-  assert.equal(resultMessage(7, 296, 123), "addpay.result.v1\ntaskId:7\nchainId:296\nissuedAt:123");
+  assert.equal(resultMessage(7, 84532, 123), "addpay.result.v1\ntaskId:7\nchainId:84532\nissuedAt:123");
 });
 
 test("result route is exempt from the secret header", () => {
@@ -69,10 +69,10 @@ test("expired, malformed and mismatched requests are refused", async () => {
   const missing = await app.inject({ method: "POST", url: "/api/market/tasks/1/result", payload: {} });
   assert.equal(missing.statusCode, 400);
   const stranger = Wallet.createRandom();
-  const signature = await stranger.signMessage(resultMessage(1, 296, NOW));
+  const signature = await stranger.signMessage(resultMessage(1, 84532, NOW));
   const claimed = await app.inject({ method: "POST", url: "/api/market/tasks/1/result", payload: { signer: requester.address, issuedAt: NOW, signature } });
   assert.equal(claimed.statusCode, 403);
-  const otherTask = await requester.signMessage(resultMessage(2, 296, NOW));
+  const otherTask = await requester.signMessage(resultMessage(2, 84532, NOW));
   const replay = await app.inject({ method: "POST", url: "/api/market/tasks/1/result", payload: { signer: requester.address, issuedAt: NOW, signature: otherTask } });
   assert.equal(replay.statusCode, 403);
 });
@@ -91,14 +91,14 @@ test("config returns chain and contract values", async () => {
   const res = await app.inject({ method: "GET", url: "/api/market/config" });
   assert.equal(res.statusCode, 200);
   assert.deepEqual(res.json(), {
-    chainId: 296,
-    network: "testnet",
+    chainId: 84532,
+    network: "base-sepolia",
     rpcUrl: "https://relay.example",
     escrow: "0x00000000000000000000000000000000000000e5",
     token: "0x0000000000000000000000000000000000000009",
     tokenDecimals: 6,
     commitSecsMin: 10,
     reviewSecsMin: 10,
-    explorer: "https://hashscan.io/testnet",
+    explorer: "https://sepolia.basescan.org",
   });
 });

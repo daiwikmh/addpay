@@ -39,6 +39,7 @@ interface BloxModule {
   cancelHeld: (id: string) => Promise<void>;
   restoreHeld?: (ids: string[]) => void;
   enabledBlox: () => boolean;
+  payoutDesk: () => { chainId: number; desk: string; usdc: string };
 }
 
 const load = async <T>(track: string, file: string): Promise<T | null> => {
@@ -57,13 +58,19 @@ const on = (check: (() => boolean) | undefined) => {
   }
 };
 
-export async function createIntegrations() {
+export const deskFor = (desk: { chainId: number; desk: string; usdc: string }, market: { chainId: number; token: string }) =>
+  desk.chainId === market.chainId && desk.usdc.toLowerCase() === market.token.toLowerCase() ? desk.desk : null;
+
+export async function createIntegrations(market: { chainId: number; token: string }) {
   const ens = await load<EnsModule>("ens", "agents.ts");
   const blox = await load<BloxModule>("bloxchain", "payouts.ts");
   const ensOn = ens !== null && on(ens.enabledEns);
-  const bloxOn = blox !== null && on(blox.enabledBlox);
+  const desk = blox !== null && on(blox.enabledBlox) ? deskFor(blox.payoutDesk(), market) : null;
+  if (blox !== null && on(blox.enabledBlox) && !desk) console.error("bloxchain off: payout desk is not on the market chain and token");
+  const bloxOn = desk !== null;
   return {
     flags: { ens: ensOn, bloxchain: bloxOn },
+    desk,
     syncAgent: async (agent: AgentRecord | AgentCard, consents?: EnsConsent[]): Promise<string | null> => (ensOn ? ens!.syncAgent(agent, consents) : null),
     signAgentConsent: async (privateKey: string, agentName: string, chainId: number, expiresAt: number) => {
       if (!ensOn) throw new Error("ens off");

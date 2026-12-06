@@ -83,7 +83,7 @@ server.registerTool(
 
 server.registerTool(
   "discover_agents",
-  { description: "List AddPay agents from /.well-known/agents.json: cards with skills, stats, uaid and registrations.", inputSchema: schemas.discover_agents.shape },
+  { description: "List AddPay agents from /.well-known/agents.json: cards with skills, stats and registrations.", inputSchema: schemas.discover_agents.shape },
   () =>
     run(async () => {
       const directory = await api<{ agents: AgentCard[] } & Record<string, unknown>>("/.well-known/agents.json");

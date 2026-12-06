@@ -3,10 +3,8 @@ import { isAddress } from "ethers";
 import type { HeldWithdrawal, MarketState, NewTask, WithdrawResult } from "shared";
 import { createChain } from "./chain";
 import { cardOf, directoryOf, etagOf, findAgent, ucpProfile, type CardContext } from "./cards";
-import { createDirectory } from "./directory";
-import { WORKER_NAMES, env, loadDeployments, network, sanitize } from "./env";
-import { createLog, hederaClient, submit } from "./hedera";
-import type { MarketEventInput } from "./hcs";
+import { WORKER_NAMES, env, explorerOf, loadDeployments, networkOf, sanitize } from "./env";
+import { createLog, type MarketEventInput } from "./events";
 import { createIntegrations } from "./integrations";
 import { createJudge, createLlm } from "./judge";
 import { authorized } from "./auth";
@@ -16,30 +14,35 @@ import { createSeal, matchesCommit, validSalt, wellFormed } from "./seal";
 import { closeStore, connectStore } from "./store";
 import { createState } from "./state";
 import { createTick } from "./tick";
-import { createWithdrawGuard } from "./withdraw";
+import { createWithdrawGuard, payout } from "./withdraw";
 import { createWorkers } from "./workers";
 import { createFleet } from "./fleet";
 import { registerFleet } from "./routes/fleet";
 import { registerWallet } from "./routes/wallet";
 import { createEconomy } from "./economy";
-import { HIDDEN_KINDS } from "./ledger";
 import { OPEN_ROUTES, registerEconomy } from "./routes/economy";
 
 const config = env();
 const ids = loadDeployments();
-const client = hederaClient(config);
 const chain = createChain(config, ids);
-const log = createLog(client, config.MIRROR_URL, ids.topicId);
+const chainId = await chain.chainId();
+if (chainId !== ids.chainId) {
+  console.error(`RPC_URL chain ${chainId} does not match deployments.json chain ${ids.chainId}`);
+  process.exit(1);
+}
+const network = networkOf(chainId);
+process.env.ENS_PAYMENT_TOKEN ||= ids.tUSDC;
 console.log(`storage: ${(await connectStore()) ? "postgres" : "files"}`);
+const log = createLog();
 const seal = createSeal();
 const meta = createMeta();
-const integrations = await createIntegrations();
+const integrations = await createIntegrations({ chainId, token: ids.tUSDC });
 const llm = createLlm(config.OPENAI_API_KEY, config.OPENAI_MODEL, (system, usage) => economy.usage(system, usage));
-const state = createState({ chain, seal, meta, flags: () => integrations.flags, operator: ids.operator.address });
+const state = createState({ chain, seal, meta, flags: () => integrations.flags, operator: ids.operator });
 
 const emit = (event: MarketEventInput) => log.post(event);
 
-const economy = await createEconomy({ config, ids, chain, meta, client, network: network(), state: state.get });
+const economy = createEconomy({ ids, chain, meta, network, explorer: explorerOf(chainId), state: state.get });
 
 integrations.restoreHeld(meta.data.held.map((h) => h.id));
 const guard = createWithdrawGuard(() => meta.data.held.map((h) => h.agent));
@@ -73,14 +76,12 @@ const fleet = createFleet({
   meta,
   integrations,
   llm,
-  client,
-  token: ids.tUSDC.id,
-  network: network(),
+  chainId,
   context: () => cardContext(),
   seeds: WORKER_NAMES.map((name, i) => ({ name, key: config.WORKER_KEYS[i] })),
 });
 economy.bindPrompts(fleet.prompt);
-const workers = createWorkers({ chain, llm, seal, meta, emit, invalidate: state.invalidate, prompt: fleet.prompt, canCommit: economy.canCommit, context: economy.inputFor });
+const workers = createWorkers({ chain, llm, seal, meta, emit, invalidate: state.invalidate, prompt: fleet.prompt });
 const tick = createTick({
   chain,
   judge: createJudge(llm),
@@ -137,13 +138,11 @@ app.setErrorHandler((error, _req, reply) => {
 
 app.get("/api/market/state", (): Promise<MarketState> => state.get());
 
-app.get("/api/market/log", async () => (await log.read()).filter((e) => !HIDDEN_KINDS.has(e.kind as string)));
+app.get("/api/market/log", () => log.read());
 
 const cardContext = (): CardContext => ({
   baseUrl: config.PUBLIC_URL,
-  network: network(),
-  topicId: ids.topicId,
-  registrations: meta.data.registrations,
+  network,
   profiles: fleet.profiles(),
 });
 
@@ -174,8 +173,7 @@ app.get("/api/market/agents/:key/card", async (req, reply) => {
 
 app.get("/api/market/discovery", () => ({
   baseUrl: config.PUBLIC_URL,
-  network: network(),
-  topicId: ids.topicId,
+  network,
   ucp: `${config.PUBLIC_URL}/.well-known/ucp`,
   agents: `${config.PUBLIC_URL}/.well-known/agents.json`,
   tools: ["discover_agents", "get_agent_card"],
@@ -242,24 +240,21 @@ app.post("/api/market/agents/:address/withdraw", async (req, reply): Promise<Wit
   if (guard.heldFor(agent)) return reply.status(409).send({ error: "agent has a held withdrawal" });
   if (!guard.acquire(agent)) return reply.status(409).send({ error: "withdraw already in progress" });
   try {
-    const amount = await chain.claimable(agent);
-    if (amount <= 0) return reply.status(409).send({ error: "nothing to withdraw" });
-    const routed = await integrations.route(agent, amount);
+    if ((await chain.claimable(agent)) <= 0) return reply.status(409).send({ error: "nothing to withdraw" });
+    const { tx, amount, routed } = await payout(chain, integrations, agent);
+    state.invalidate();
+    await emit({ v: 1, kind: "withdrawn", taskId: null, agent, detail: `${amount} tUSDC${routed ? " to the payout desk" : ""}`, tx });
     if (routed?.status === "rejected") {
       await emit({ v: 1, kind: "held", taskId: null, agent, detail: `rejected: ${routed.reason}`, tx: null });
-      return { status: "rejected", tx: null, held: null };
+      return { status: "rejected", tx, held: null };
     }
     if (routed?.status === "held") {
       const entry: HeldWithdrawal = { id: routed.txId ?? `${agent}-${Date.now()}`, agent, amount, reason: routed.reason, url: routed.url };
       held(entry);
       await emit({ v: 1, kind: "held", taskId: null, agent, detail: `${amount} tUSDC held: ${routed.reason}`, tx: null });
-      return { status: "held", tx: null, held: entry };
+      return { status: "held", tx, held: entry };
     }
-    if ((await chain.claimable(agent)) !== amount) return reply.status(409).send({ error: "claimable changed; retry" });
-    const tx = await chain.withdraw(agent);
-    state.invalidate();
-    await emit({ v: 1, kind: "withdrawn", taskId: null, agent, detail: `${amount} tUSDC`, tx });
-    return { status: "paid", tx: routed?.txId ?? tx, held: null };
+    return { status: "paid", tx, held: null };
   } finally {
     guard.release(agent);
   }
@@ -281,18 +276,10 @@ app.post("/api/market/held/:id/approve", async (req, reply) => {
   const entry = takeHeld(heldId);
   if (!guard.acquire(entry.agent)) return reply.status(409).send({ error: "withdraw already in progress" });
   try {
-    if ((await chain.claimable(entry.agent)) !== entry.amount) return reply.status(409).send({ error: "claimable changed; cancel and retry" });
-    const tx = await chain.withdraw(entry.agent);
-    let approval = "";
-    try {
-      approval = await integrations.approveHeld(heldId);
-    } catch {
-      await emit({ v: 1, kind: "held", taskId: null, agent: entry.agent, detail: "approve failed after payout", tx });
-    }
+    const url = await integrations.approveHeld(heldId);
     dropHeld(heldId);
-    state.invalidate();
-    await emit({ v: 1, kind: "withdrawn", taskId: null, agent: entry.agent, detail: `${entry.amount} tUSDC approved`, tx });
-    return { tx: approval || tx };
+    await emit({ v: 1, kind: "withdrawn", taskId: null, agent: entry.agent, detail: `${entry.amount} tUSDC approved from the payout desk`, tx: null });
+    return { tx: url };
   } finally {
     guard.release(entry.agent);
   }
@@ -306,21 +293,9 @@ app.post("/api/market/held/:id/cancel", async (req) => {
   return { ok: true };
 });
 
-const directory = createDirectory({
-  agents: async () => (await state.get()).agents,
-  meta,
-  post: (message) => submit(client, ids.topicId, message),
-  network: network(),
-  baseUrl: config.PUBLIC_URL,
-});
-setInterval(() => void directory.sync(), 30_000).unref();
-void directory.sync();
-
 registerEconomy(app, {
-  config,
-  network: network(),
+  chainId,
   economy,
-  judge: createJudge(createLlm(config.OPENAI_API_KEY, config.OPENAI_MODEL, (_system, usage) => economy.usageFor(economy.sellerName, usage))),
   chain,
   meta,
   invalidate: state.invalidate,
@@ -328,7 +303,7 @@ registerEconomy(app, {
 });
 economy.start();
 registerFleet(app, { fleet, integrations });
-registerWallet(app, { config, ids, network: network(), chain, seal });
+registerWallet(app, { config, ids, chainId, chain, seal });
 tick.start();
 await app.listen({ port: config.PORT, host: process.env.HOST || "127.0.0.1" });
 for (const signal of ["SIGINT", "SIGTERM"] as const)

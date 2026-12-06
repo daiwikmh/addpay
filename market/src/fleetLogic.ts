@@ -114,5 +114,3 @@ export function mergeConsent(list: StoredConsent[], next: StoredConsent): Stored
   const same = (c: StoredConsent) => c.chainId === next.chainId && c.account.toLowerCase() === next.account.toLowerCase();
   return [...list.filter((c) => !same(c)), next];
 }
-
-export const hederaChainId = (network: string) => (network === "mainnet" ? 295 : network === "previewnet" ? 297 : 296);

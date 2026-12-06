@@ -3,17 +3,16 @@ import { ZeroAddress, isAddress, verifyMessage } from "ethers";
 import { resultMessage, type MarketConfig } from "shared";
 import { authorized } from "../auth";
 import type { Chain } from "../chain";
-import type { Env, MarketDeployments } from "../env";
+import { explorerOf, networkOf, type Env, type MarketDeployments } from "../env";
 import { WINDOW_SECS, rateLimiter } from "../register";
 import type { SealStore } from "../seal";
-import { CHAIN_IDS } from "./economy";
 
 const MIN_WINDOW_SECS = 10;
 
 interface Deps {
   config: Pick<Env, "MARKET_KEY" | "RPC_URL">;
   ids: Pick<MarketDeployments, "escrow" | "tUSDC">;
-  network: string;
+  chainId: number;
   chain: Pick<Chain, "task">;
   seal: Pick<SealStore, "reveal">;
   now?: () => number;
@@ -23,20 +22,19 @@ const reject = (reply: FastifyReply, code: number, error: string) => reply.statu
 
 const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 
-export function registerWallet(app: FastifyInstance, { config, ids, network, chain, seal, now = () => Math.floor(Date.now() / 1000) }: Deps) {
-  const chainId = CHAIN_IDS[network] ?? 296;
+export function registerWallet(app: FastifyInstance, { config, ids, chainId, chain, seal, now = () => Math.floor(Date.now() / 1000) }: Deps) {
   const byIp = rateLimiter(30, 60_000);
 
   app.get("/api/market/config", (): MarketConfig => ({
     chainId,
-    network,
+    network: networkOf(chainId),
     rpcUrl: config.RPC_URL,
     escrow: ids.escrow,
-    token: ids.tUSDC.address,
+    token: ids.tUSDC,
     tokenDecimals: 6,
     commitSecsMin: MIN_WINDOW_SECS,
     reviewSecsMin: MIN_WINDOW_SECS,
-    explorer: `https://hashscan.io/${network}`,
+    explorer: explorerOf(chainId),
   }));
 
   app.post("/api/market/tasks/:id/result", async (req, reply) => {

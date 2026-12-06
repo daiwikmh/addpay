@@ -1,9 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createHash } from "node:crypto";
 import type { AgentView } from "shared";
-import { PAGE_SIZE, base58, cardOf, directoryOf, etagOf, findAgent, ucpProfile, uaidOf } from "../src/cards";
-import { createDirectory, registrationMessage } from "../src/directory";
+import { PAGE_SIZE, cardOf, directoryOf, etagOf, findAgent, ucpProfile } from "../src/cards";
 import { cardSummary, schemas } from "../src/mcpTools";
 
 const agent = (name: string, over: Partial<AgentView> = {}): AgentView => ({
@@ -19,29 +17,16 @@ const agent = (name: string, over: Partial<AgentView> = {}): AgentView => ({
   ...over,
 });
 
-const ctx = { baseUrl: "http://h:1", network: "testnet", topicId: "0.0.9", registrations: {} as Record<string, number> };
-
-test("base58 encodes known values", () => {
-  assert.equal(base58(Buffer.from("hello world")), "StV1DL6CwTryKyV");
-  assert.equal(base58(Uint8Array.from([0, 0, 1])), "112");
-});
-
-test("uaid is deterministic and follows aid format", () => {
-  const a = uaidOf({ name: "atlas", address: "0xABC", network: "testnet" });
-  assert.equal(a, uaidOf({ name: " atlas ", address: "0xabc", network: "testnet" }));
-  assert.match(a, /^uaid:aid:[1-9A-HJ-NP-Za-km-z]{60,66};uid=0;registry=addpay;proto=addpay;nativeId=hedera:testnet:0xabc$/);
-  assert.notEqual(a, uaidOf({ name: "birch", address: "0xabc", network: "testnet" }));
-  const canonical = '{"name":"atlas","nativeId":"hedera:testnet:0xabc","protocol":"addpay","registry":"addpay","skills":[],"version":"1.0.0"}';
-  assert.ok(a.includes(base58(createHash("sha384").update(canonical).digest())));
-});
+const ctx = { baseUrl: "http://h:1", network: "base-sepolia" };
 
 test("built-in card uses static skills and no model text", () => {
-  const card = cardOf(agent("atlas", { builtIn: true, ens: "atlas.addpay.eth" }), { ...ctx, registrations: { [agent("atlas").address.toLowerCase()]: 7 } });
+  const card = cardOf(agent("atlas", { builtIn: true, ens: "atlas.addpay.eth" }), ctx);
   assert.deepEqual(card.skills, ["structured analysis", "numbered points", "concrete specifics"]);
   assert.equal(card.endpoints.mcp, null);
   assert.equal(card.endpoints.card, `http://h:1/api/market/agents/${card.address}/card`);
   assert.equal(card.ens, "atlas.addpay.eth");
-  assert.deepEqual(card.registrations, [{ registry: "hcs:testnet:0.0.9", id: "7" }]);
+  assert.deepEqual(card.registrations, []);
+  assert.ok(!("uaid" in card));
   assert.deepEqual(card.stats, { tasks: 2, wins: 1, earned: 4.9 });
 });
 
@@ -89,52 +74,10 @@ test("ucp profile has required registries and no signing keys", () => {
   assert.match(p.ucp.version, /^\d{4}-\d{2}-\d{2}$/);
   assert.deepEqual(p.keys, []);
   assert.equal(p.addpay.agents.count, 3);
-  assert.equal(p.addpay.hcs?.topicId, "0.0.9");
+  assert.equal(p.addpay.network, "base-sepolia");
+  assert.deepEqual(Object.keys(p.addpay).sort(), ["agents", "api", "kind", "mcp", "network", "style"]);
   assert.equal(etagOf("a"), etagOf("a"));
   assert.notEqual(etagOf("a"), etagOf("b"));
-});
-
-test("registration message fits one HCS message", () => {
-  const text = registrationMessage(agent("agent-abcdef0123456789"), "testnet", "http://127.0.0.1:8788");
-  assert.ok(Buffer.byteLength(text) <= 1024);
-  assert.equal(JSON.parse(text).kind, "agent.registered");
-});
-
-test("directory registers each agent once", async () => {
-  const posted: string[] = [];
-  const meta = { data: { registrations: {} as Record<string, number> }, save: () => {} };
-  const list = [agent("atlas"), agent("birch")];
-  const dir = createDirectory({
-    agents: async () => list,
-    meta: meta as never,
-    post: async (m) => (posted.push(m), posted.length),
-    network: "testnet",
-    baseUrl: "http://h",
-  });
-  await dir.sync();
-  await dir.sync();
-  assert.equal(posted.length, 2);
-  assert.deepEqual(Object.values(meta.data.registrations), [1, 2]);
-});
-
-test("directory keeps retrying after a post failure", async () => {
-  let fail = true;
-  const meta = { data: { registrations: {} as Record<string, number> }, save: () => {} };
-  const dir = createDirectory({
-    agents: async () => [agent("atlas")],
-    meta: meta as never,
-    post: async () => {
-      if (fail) throw new Error("down");
-      return 5;
-    },
-    network: "testnet",
-    baseUrl: "http://h",
-  });
-  await dir.sync();
-  assert.deepEqual(meta.data.registrations, {});
-  fail = false;
-  await dir.sync();
-  assert.deepEqual(Object.values(meta.data.registrations), [5]);
 });
 
 test("card text is wrapped as untrusted for mcp", () => {

@@ -1,20 +1,24 @@
-import { PrivateKey } from "@hashgraph/sdk";
 import {
   Contract,
   JsonRpcProvider,
   Wallet,
   ZeroAddress,
+  formatEther,
   formatUnits,
   parseUnits,
   type ContractRunner,
-  type ContractTransactionResponse,
+  type TransactionResponse,
   type InterfaceAbi,
   type Log,
 } from "ethers";
 import abi from "./TaskEscrow.abi.json";
 import { WORKER_NAMES, type Env, type MarketDeployments } from "./env";
 
-export const ERC20 = ["function approve(address,uint256) returns (bool)"];
+export const ERC20 = [
+  "function approve(address,uint256) returns (bool)",
+  "function transfer(address,uint256) returns (bool)",
+  "function mint(address,uint256)",
+];
 const GAS = { gasLimit: 1_500_000 };
 const TX_TIMEOUT_MS = 60_000;
 
@@ -26,7 +30,11 @@ const withTimeout = <T>(promise: Promise<T>, label: string): Promise<T> =>
 
 export const toUnits = (value: number) => parseUnits(value.toFixed(6), 6);
 export const fromUnits = (value: bigint) => Number(formatUnits(value, 6));
-export const evmKey = (key: string) => `0x${PrivateKey.fromStringECDSA(key).toStringRaw()}`;
+export const evmKey = (key: string) => {
+  const hex = key.trim().replace(/^0x/, "");
+  if (!/^[0-9a-fA-F]{64}$/.test(hex)) throw new Error("key must be 32 bytes hex");
+  return `0x${hex}`;
+};
 export const escrowContract = (address: string, runner: ContractRunner) => new Contract(address, abi as InterfaceAbi, runner);
 
 export interface ChainCommit {
@@ -48,13 +56,14 @@ export interface ChainTask {
   commits: ChainCommit[];
 }
 
-export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITER_KEY" | "WORKER_KEYS">, ids: MarketDeployments) {
+export function createChain(env: Pick<Env, "RPC_URL" | "OPERATOR_KEY" | "REQUESTER_KEY" | "ARBITER_KEY" | "WORKER_KEYS">, ids: MarketDeployments) {
   const provider = new JsonRpcProvider(env.RPC_URL, undefined, { cacheTimeout: -1 });
+  const operator = new Wallet(evmKey(env.OPERATOR_KEY), provider);
   const requester = new Wallet(evmKey(env.REQUESTER_KEY), provider);
   const arbiter = new Wallet(evmKey(env.ARBITER_KEY), provider);
   const workers: { name: string; wallet: Wallet }[] = env.WORKER_KEYS.map((key, i) => ({ name: WORKER_NAMES[i], wallet: new Wallet(evmKey(key), provider) }));
   const escrow = escrowContract(ids.escrow, provider);
-  const usdc = new Contract(ids.tUSDC.address, ERC20, provider);
+  const usdc = new Contract(ids.tUSDC, ERC20, provider);
   const finished = new Map<number, ChainTask>();
   let bondCache: bigint | null = null;
   const bondUnits = async () => (bondCache ??= (await escrow.BOND()) as bigint);
@@ -66,11 +75,21 @@ export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITE
     return run;
   };
 
-  const send = async (pending: Promise<ContractTransactionResponse>) => {
+  const send = async (pending: Promise<TransactionResponse>) => {
     const tx = await withTimeout(pending, "tx submit");
     const receipt = await withTimeout(tx.wait(), "tx receipt");
     if (!receipt || receipt.status !== 1) throw new Error(`tx failed ${tx.hash}`);
     return { hash: tx.hash, logs: receipt.logs as Log[] };
+  };
+
+  const withdrawn = async (wallet: Wallet) => {
+    const { hash, logs } = await send(as(wallet).withdraw(GAS));
+    for (const log of logs) {
+      if (log.address.toLowerCase() !== ids.escrow.toLowerCase()) continue;
+      const parsed = escrow.interface.parseLog(log);
+      if (parsed?.name === "Withdrawn") return { hash, units: parsed.args.amount as bigint };
+    }
+    throw new Error("no Withdrawn event");
   };
 
   const as = (wallet: Wallet, contract: Contract = escrow) => contract.connect(wallet) as Contract;
@@ -149,7 +168,28 @@ export function createChain(env: Pick<Env, "RPC_URL" | "REQUESTER_KEY" | "ARBITE
       serial(async () => (await send(as(arbiter).arbitrate(id, agent ?? ZeroAddress, GAS))).hash),
     refundStale: (id: number) => serial(async () => (await send(as(arbiter).refundStale(id, GAS))).hash),
     refund: (id: number) => serial(async () => (await send(as(arbiter).refund(id, GAS))).hash),
-    withdraw: (agent: string) => serial(async () => (await send(as(walletOf(agent)).withdraw(GAS))).hash),
+    withdraw: (agent: string) =>
+      serial(async () => {
+        const { hash, units } = await withdrawn(walletOf(agent));
+        return { hash, amount: fromUnits(units) };
+      }),
+    withdrawTo: (agent: string, to: string) =>
+      serial(async () => {
+        const wallet = walletOf(agent);
+        const { hash, units } = await withdrawn(wallet);
+        const sweep = await send(as(wallet, usdc).transfer(to, units, GAS));
+        return { hash, sweep: sweep.hash, amount: fromUnits(units) };
+      }),
+    fund: (address: string, wei: bigint, units: bigint) =>
+      serial(async () => {
+        if (wei > 0n) await send(operator.sendTransaction({ to: address, value: wei }));
+        if (units > 0n) await send(as(operator, usdc).mint(address, units, GAS));
+      }),
+    chainId: async () => Number((await provider.getNetwork()).chainId),
+    gasCost: async (hash: string) => {
+      const receipt = await provider.getTransactionReceipt(hash);
+      return receipt ? Number(formatEther(receipt.gasUsed * receipt.gasPrice)) : null;
+    },
     holds: (address: string) => workers.some((w) => w.wallet.address.toLowerCase() === address.toLowerCase()),
   };
 }

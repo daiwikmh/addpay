@@ -1,5 +1,5 @@
 import type { Chain, ChainTask } from "./chain";
-import type { MarketEventInput } from "./hcs";
+import type { MarketEventInput } from "./events";
 import type { Llm } from "./judge";
 import { commitKey, knownTask, type MetaStore } from "./meta";
 import type { SealStore } from "./seal";
@@ -20,18 +20,15 @@ interface Deps {
   emit: (event: MarketEventInput) => Promise<number | null>;
   invalidate: () => void;
   prompt: (name: string) => string | null;
-  canCommit?: (address: string) => boolean;
-  context?: (name: string, taskId: number) => Promise<string>;
 }
 
-export function createWorkers({ chain, llm, seal, meta, emit, invalidate, prompt, canCommit, context }: Deps) {
+export function createWorkers({ chain, llm, seal, meta, emit, invalidate, prompt }: Deps) {
   const running = new Set<string>();
   const failed = new Map<string, { attempts: number; next: number }>();
 
   const answer = async (name: string, task: ChainTask) => {
     const info = meta.data.tasks[task.id];
-    const base = info ? `${info.title}\n\n${info.brief}` : `Task #${task.id}`;
-    const brief = base + ((await context?.(name, task.id).catch(() => "")) ?? "");
+    const brief = info ? `${info.title}\n\n${info.brief}` : `Task #${task.id}`;
     const fallback = `${name} fallback answer for task ${task.id}: ${brief.slice(0, 200)}`;
     try {
       return (await llm(prompt(name) ?? "", brief, 900, WORK_TIMEOUT_MS)) || fallback;
@@ -61,7 +58,7 @@ export function createWorkers({ chain, llm, seal, meta, emit, invalidate, prompt
         if (prompt(worker.name) === null) return;
         const key = commitKey(task.id, worker.address);
         const committed = task.commits.some((c) => c.agent.toLowerCase() === worker.address.toLowerCase());
-        if (committed || running.has(key) || (canCommit && !canCommit(worker.address))) return;
+        if (committed || running.has(key)) return;
         if (Date.now() < (failed.get(key)?.next ?? 0)) return;
         running.add(key);
         setTimeout(() => {

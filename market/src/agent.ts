@@ -51,7 +51,7 @@ export function connectAgent(agentKey: string, rpcUrl: string) {
       const salt = newSalt();
       saveSeal(taskId, address, { result, salt });
       const bond: bigint = await escrowOf().BOND();
-      if (bond > 0n) await (await new Contract(loadDeployments().tUSDC.address, ERC20, wallet).approve(escrowOf().target, bond, { gasLimit: 1_500_000 })).wait();
+      if (bond > 0n) await (await new Contract(loadDeployments().tUSDC, ERC20, wallet).approve(escrowOf().target, bond, { gasLimit: 1_500_000 })).wait();
       const tx = await escrowOf().commit(Number(taskId), sealHash(result, salt), { gasLimit: 1_500_000 });
       await tx.wait();
       await postSeal(taskId, address, { result, salt });

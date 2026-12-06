@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import {
   CONSENT_SECS,
   consentDue,
-  hederaChainId,
   mergeConsent,
   DEFAULT_PARAMS,
   MUTATION_CAP,
@@ -103,25 +102,25 @@ test("model mutation is parsed strictly and bounded", () => {
 });
 
 test("consent renewal and merge", () => {
-  const c = { chainId: 296, account: "0xAA", expiresAt: 1000 + CONSENT_SECS, signature: "0x01" };
+  const c = { chainId: 84532, account: "0xAA", expiresAt: 1000 + CONSENT_SECS, signature: "0x01" };
   assert.equal(consentDue(undefined, 1000), true);
   assert.equal(consentDue(c, 1000), false);
   assert.equal(consentDue(c, c.expiresAt - 10), true);
   const merged = mergeConsent([c, { ...c, chainId: 1 }], { ...c, account: "0xaa", signature: "0x02" });
-  assert.deepEqual(merged.map((m) => [m.chainId, m.signature]), [[1, "0x01"], [296, "0x02"]]);
-  assert.deepEqual(["testnet", "mainnet", "previewnet"].map(hederaChainId), [296, 295, 297]);
+  assert.deepEqual(merged.map((m) => [m.chainId, m.signature]), [[1, "0x01"], [84532, "0x02"]]);
 });
 
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { createFleet, FleetError } from "../src/fleet";
+import { parseEther } from "ethers";
+import { FUND_ETH, createFleet, FleetError } from "../src/fleet";
 
 const KEY = "aa".repeat(32);
 const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
 
-function harness(llmReply = '{"prompt":"You are a mutated analyst, terse."}') {
+function harness(llmReply = '{"prompt":"You are a mutated analyst, terse."}', ownAccounts = true) {
   const dir = mkdtempSync(join(tmpdir(), "fleet-"));
   const file = pathToFileURL(join(dir, "fleet.json"));
   const workers = [
@@ -131,6 +130,7 @@ function harness(llmReply = '{"prompt":"You are a mutated analyst, terse."}') {
   ];
   const stats: Record<string, { tasks: number; wins: number; earned: number }> = {};
   let counter = 10;
+  const funded: [string, bigint, bigint][] = [];
   const make = () =>
     createFleet({
       chain: {
@@ -142,6 +142,8 @@ function harness(llmReply = '{"prompt":"You are a mutated analyst, terse."}') {
           if (!workers.some((w) => w.name === name)) workers.push({ name, address });
           return workers.find((w) => w.name === name)!.address;
         },
+        bond: async () => 5,
+        fund: async (address: string, wei: bigint, units: bigint) => void funded.push([address, wei, units]),
       } as never,
       state: {
         get: async () => ({
@@ -152,14 +154,13 @@ function harness(llmReply = '{"prompt":"You are a mutated analyst, terse."}') {
       meta: { data: { ens: {} }, save: () => {} } as never,
       integrations: { flags: { ens: false } } as never,
       llm: (async () => llmReply) as never,
-      client: {} as never,
-      account: async () => ({ hederaId: `0.0.${counter}`, key: KEY }),
-      network: "testnet",
-      context: () => ({ baseUrl: "http://h", network: "testnet", topicId: "0.0.1", registrations: {} }),
+      account: ownAccounts ? async () => ({ key: KEY }) : undefined,
+      chainId: 84532,
+      context: () => ({ baseUrl: "http://h", network: "base-sepolia" }),
       seeds: [{ name: "atlas", key: "k1" }, { name: "birch", key: "k2" }, { name: "cobalt", key: "k3" }],
       file,
     });
-  return { make, stats, file, dir };
+  return { make, stats, file, dir, funded };
 }
 
 test("fleet seeds, spawn, persistence and key secrecy", async () => {
@@ -175,6 +176,15 @@ test("fleet seeds, spawn, persistence and key secrecy", async () => {
   await assert.rejects(fleet.spawn("Bad Name", "You are Delta again, ok.", []), FleetError);
   const again = h.make();
   assert.equal(again.prompt("delta"), "You are Delta, a careful planner.");
+});
+
+test("spawn funds a fresh wallet with eth and twenty bonds", async () => {
+  const h = harness(undefined, false);
+  await h.make().spawn("delta", "You are Delta, a careful planner.", []);
+  assert.equal(h.funded.length, 1);
+  assert.match(h.funded[0][0], /^0x[0-9a-fA-F]{40}$/);
+  assert.equal(h.funded[0][1], parseEther(String(FUND_ETH)));
+  assert.equal(h.funded[0][2], 100_000_000n);
 });
 
 test("retire stops the worker prompt but keeps history", async () => {

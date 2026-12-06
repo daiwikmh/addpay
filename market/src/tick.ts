@@ -1,5 +1,5 @@
 import type { Chain, ChainTask } from "./chain";
-import type { MarketEventInput } from "./hcs";
+import type { MarketEventInput } from "./events";
 import type { Judge } from "./judge";
 import { commitKey, knownTask, type MetaStore } from "./meta";
 import { arbitrationPlan } from "./rules";

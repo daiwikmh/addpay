@@ -15,7 +15,6 @@ export interface Meta {
   judgements: Record<string, Judgement>;
   commitTx: Record<string, string>;
   ens: Record<string, string>;
-  registrations: Record<string, number>;
   held: HeldWithdrawal[];
 }
 
@@ -29,8 +28,7 @@ export const knownTask = (meta: { data: Meta }, id: number, specHash: string) =>
 export const commitKey = (id: number, agent: string) => `${id}:${agent.toLowerCase()}`;
 
 export function createMeta(file = new URL("../data/meta.json", import.meta.url)) {
-  const store = jsonFile<Meta>(file, { tasks: {}, judgements: {}, commitTx: {}, ens: {}, registrations: {}, held: [] });
-  store.value.registrations ??= {};
+  const store = jsonFile<Meta>(file, { tasks: {}, judgements: {}, commitTx: {}, ens: {}, held: [] });
   return {
     data: store.value,
     save: store.save,

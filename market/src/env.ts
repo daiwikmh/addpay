@@ -10,19 +10,16 @@ for (const track of TRACKS) {
 
 export const WORKER_NAMES = ["atlas", "birch", "cobalt"] as const;
 
-export interface Account {
-  id: string;
-  address: string;
-}
+export const BASE_SEPOLIA = 84532;
 
 export interface MarketDeployments {
-  tUSDC: Account;
+  chainId: number;
+  tUSDC: string;
   escrow: string;
-  topicId: string;
-  operator: Account;
-  requester: Account;
-  arbiter: Account;
-  workers: (Account & { name: string })[];
+  operator: string;
+  requester: string;
+  arbiter: string;
+  workers: { name: string; address: string }[];
 }
 
 export function need<K extends string>(names: K[]): Record<K, string> {
@@ -44,14 +41,14 @@ export function loadDeployments(): MarketDeployments {
 
 export const deploymentsUrl = DEPLOYMENTS;
 
-export const network = () => process.env.HEDERA_NETWORK || "testnet";
+export const networkOf = (chainId: number) => (chainId === BASE_SEPOLIA ? "base-sepolia" : `eip155:${chainId}`);
+
+export const explorerOf = (chainId: number) => (chainId === BASE_SEPOLIA ? "https://sepolia.basescan.org" : "");
 
 export const env = () => {
   const base = need([
-    "OPERATOR_ID",
     "OPERATOR_KEY",
     "RPC_URL",
-    "MIRROR_URL",
     "OPENAI_API_KEY",
     "OPENAI_MODEL",
     "REQUESTER_KEY",

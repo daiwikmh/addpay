@@ -1,8 +1,7 @@
-import { AccountCreateTransaction, Hbar, PrivateKey, TransferTransaction, type Client } from "@hashgraph/sdk";
+import { Wallet, parseEther } from "ethers";
 import type { AgentCard, AgentView, MarketState } from "shared";
 import { cardOf, type CardContext } from "./cards";
-import type { Chain } from "./chain";
-import { evmKey } from "./chain";
+import { evmKey, toUnits, type Chain } from "./chain";
 import { sanitize } from "./env";
 import {
   CONSENT_SECS,
@@ -11,7 +10,6 @@ import {
   childName,
   consentDue,
   fallbackPrompt,
-  hederaChainId,
   mergeConsent,
   parseMutation,
   regrowCount,
@@ -41,7 +39,6 @@ export class FleetError extends Error {
 export interface FleetAgent {
   name: string;
   address: string;
-  hederaId: string | null;
   prompt: string;
   skills: string[];
   description: string | null;
@@ -76,7 +73,8 @@ export const SEED_PROMPTS: Record<string, string> = {
   cobalt: "You are Cobalt, a skeptical reviewer. Answer the task by stating the key risks first, then a recommended approach. Under 250 words.",
 };
 
-const MAX_FUND_HBAR = 50;
+export const FUND_ETH = 0.002;
+const MAX_FUND_ETH = 0.05;
 const FUND_BONDS = 20;
 const MUTATION_TIMEOUT_MS = 15_000;
 
@@ -86,10 +84,8 @@ interface Deps {
   meta: MetaStore;
   integrations: Integrations;
   llm: Llm;
-  client: Client;
-  token?: string;
-  account?: () => Promise<{ hederaId: string; key: string }>;
-  network: string;
+  account?: () => Promise<{ key: string }>;
+  chainId: number;
   context: () => CardContext;
   seeds: { name: string; key: string }[];
   file?: URL;
@@ -100,7 +96,7 @@ const publicView = (a: FleetAgent) => {
   return rest;
 };
 
-export function createFleet({ chain, state, meta, integrations, llm, client, token, account, network, context, seeds, file }: Deps) {
+export function createFleet({ chain, state, meta, integrations, llm, account, chainId, context, seeds, file }: Deps) {
   const store = jsonFile<FleetFile>(file ?? new URL("../data/fleet.json", import.meta.url), {
     agents: {},
     consents: {},
@@ -110,7 +106,7 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
   const data = store.value;
   data.consents ??= {};
   const keys = new Map<string, string>();
-  const fundHbar = Math.min(MAX_FUND_HBAR, Math.max(1, Number(process.env.FLEET_FUND_HBAR ?? 5)));
+  const fundEth = Math.min(MAX_FUND_ETH, Math.max(0, Number(process.env.FLEET_FUND_ETH || FUND_ETH) || 0));
   let busy = false;
 
   for (const [index, seed] of seeds.entries()) {
@@ -119,7 +115,6 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
     data.agents[seed.name] ??= {
       name: seed.name,
       address: worker.address,
-      hederaId: null,
       prompt: SEED_PROMPTS[seed.name] ?? "You are a careful task solver. Answer concisely.",
       skills: [],
       description: null,
@@ -188,7 +183,6 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
 
   const consentsFor = async (agent: FleetAgent): Promise<StoredConsent[]> => {
     const now = Math.floor(Date.now() / 1000);
-    const chainId = hederaChainId(network);
     const list = data.consents[agent.name] ?? [];
     const own = list.find((c) => c.chainId === chainId && c.account.toLowerCase() === agent.address.toLowerCase());
     const key = keys.get(agent.address.toLowerCase());
@@ -217,24 +211,9 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
     sync(agent).catch((error) => console.error(`fleet ens ${agent.name}: ${sanitize(error instanceof Error ? error.message : String(error))}`));
 
   const createAccount = async () => {
-    const key = PrivateKey.generateECDSA();
-    const receipt = await (
-      await new AccountCreateTransaction()
-        .setECDSAKeyWithAlias(key)
-        .setInitialBalance(new Hbar(fundHbar))
-        .setMaxAutomaticTokenAssociations(-1)
-        .execute(client)
-    ).getReceipt(client);
-    const hederaId = receipt.accountId!.toString();
-    const units = Math.round((await chain.bond()) * 1e6) * FUND_BONDS;
-    if (token && units > 0)
-      await (
-        await new TransferTransaction()
-          .addTokenTransfer(token, client.operatorAccountId!, -units)
-          .addTokenTransfer(token, hederaId, units)
-          .execute(client)
-      ).getReceipt(client);
-    return { hederaId, key: key.toStringRaw() };
+    const wallet = Wallet.createRandom();
+    await chain.fund(wallet.address, parseEther(fundEth.toFixed(6)), toUnits((await chain.bond()) * FUND_BONDS));
+    return { key: wallet.privateKey };
   };
 
   const create = async (
@@ -253,7 +232,6 @@ export function createFleet({ chain, state, meta, integrations, llm, client, tok
     const agent: FleetAgent = {
       name,
       address,
-      hederaId: created.hederaId,
       prompt,
       skills,
       description: extra.description ?? `AddPay fleet agent ${name}.`,

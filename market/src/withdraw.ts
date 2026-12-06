@@ -1,3 +1,6 @@
+import type { Chain } from "./chain";
+import type { Integrations, Routed } from "./integrations";
+
 export function createWithdrawGuard(heldAgents: () => string[]) {
   const busy = new Set<string>();
   return {
@@ -15,3 +18,26 @@ export function createWithdrawGuard(heldAgents: () => string[]) {
 }
 
 export type WithdrawGuard = ReturnType<typeof createWithdrawGuard>;
+
+export interface Payout {
+  tx: string;
+  amount: number;
+  routed: Routed | null;
+}
+
+export async function payout(
+  chain: Pick<Chain, "withdraw" | "withdrawTo">,
+  integrations: Pick<Integrations, "desk" | "route">,
+  agent: string,
+): Promise<Payout> {
+  if (!integrations.desk) {
+    const { hash, amount } = await chain.withdraw(agent);
+    return { tx: hash, amount, routed: null };
+  }
+  const { hash, amount } = await chain.withdrawTo(agent, integrations.desk);
+  try {
+    return { tx: hash, amount, routed: await integrations.route(agent, amount) };
+  } catch {
+    return { tx: hash, amount, routed: { status: "rejected", txId: null, url: null, reason: "routing failed; funds are in the payout desk" } };
+  }
+}

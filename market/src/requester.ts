@@ -26,7 +26,7 @@ export function connectRequester(agentKey: string, rpcUrl: string) {
   const wallet = new Wallet(evmKey(agentKey), provider);
   const deployed = loadDeployments();
   const escrow = escrowContract(deployed.escrow, wallet);
-  const usdc = new Contract(deployed.tUSDC.address, ["function approve(address,uint256) returns (bool)"], wallet);
+  const usdc = new Contract(deployed.tUSDC, ["function approve(address,uint256) returns (bool)"], wallet);
   return {
     address: wallet.address,
     post: async (spec: NewSpec, reward: number, commitSecs = 600, reviewSecs = 600) => {
