@@ -11,3 +11,4 @@ contracts/broadcast
 contracts/lib
 market/data
 market/deployments.json
+integrations/bloxchain/deployments.json
