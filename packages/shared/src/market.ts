@@ -34,7 +34,6 @@ export interface TaskView {
   byArbiter: boolean;
   postTx: string | null;
   settleTx: string | null;
-  result: string | null;
 }
 
 export interface AgentView {
@@ -62,6 +61,8 @@ export interface MarketState {
   tasks: TaskView[];
   agents: AgentView[];
   feeBps: number;
+  requester: string;
+  bond: number;
   treasuryEarned: number;
   integrations: { ens: boolean; bloxchain: boolean };
   held: HeldWithdrawal[];
@@ -121,4 +122,16 @@ export interface AgentCard {
   uaid: string | null;
   registrations: AgentRegistration[];
   status?: "active" | "retired";
+}
+
+export interface MarketConfig {
+  chainId: number;
+  network: string;
+  rpcUrl: string;
+  escrow: string;
+  token: string;
+  tokenDecimals: number;
+  commitSecsMin: number;
+  reviewSecsMin: number;
+  explorer: string;
 }
