@@ -1,4 +1,4 @@
-import { esc, link, query } from "../shared/dom";
+import { esc, link, query, scan } from "../shared/dom";
 import { get, post } from "./api";
 import { UNAVAILABLE, setHtml, short } from "./dom";
 import { run } from "./feedback";
@@ -59,7 +59,7 @@ function row(a: FleetAgent): string {
   const status = `<span class="chip ${a.status === "active" ? "chip--up" : ""}">${esc(a.status)}</span>`;
   const resolve = `<button class="btn" type="button" data-fleet-resolve="${esc(a.ens ?? "")}" data-focus="resolve-${esc(a.name)}"${a.ens ? "" : ' disabled title="No ENS name yet"'}>Resolve on ENS</button>`;
   const retire = `<button class="btn" type="button" data-fleet-retire="${esc(a.name)}" data-focus="retire-${esc(a.name)}"${a.status === "active" ? "" : " disabled"}>Retire</button>`;
-  return `<tr><td data-label="Name" class="wrap wrap--name">${esc(a.name)}</td><td data-label="ENS" class="wrap wrap--name">${ens}</td><td data-label="Status">${status}</td><td data-label="Tasks">${a.tasks}</td><td data-label="Wins">${a.wins}</td><td data-label="Earned">${a.earned.toLocaleString(undefined, { maximumFractionDigits: 2 })} tUSDC</td><td data-label="Origin" class="wrap">${esc(origin(a))}</td><td><div class="row row--tight">${resolve}${retire}</div></td></tr>`;
+  return `<tr><td data-label="Name" class="wrap wrap--name">${esc(a.name)}</td><td data-label="Address">${link(scan.address(a.address), short(a.address, 8, 4))}</td><td data-label="ENS" class="wrap wrap--name">${ens}</td><td data-label="Status">${status}</td><td data-label="Tasks">${a.tasks}</td><td data-label="Wins">${a.wins}</td><td data-label="Earned">${a.earned.toLocaleString(undefined, { maximumFractionDigits: 2 })} tUSDC</td><td data-label="Origin" class="wrap">${esc(origin(a))}</td><td><div class="row row--tight">${resolve}${retire}</div></td></tr>`;
 }
 
 function setBusy(on: boolean) {
@@ -78,7 +78,7 @@ function render(next: FleetView) {
     ? `ENS parent ${next.parent ?? "unset"} · ${next.agents.filter((a) => a.status === "active").length} active of ${next.params.maxActive} · pruning needs ${next.params.minTasks}+ tasks`
     : "ENS integration is off on this server; names and resolution are unavailable";
   query("[data-fleet-last]").textContent = lastLine(next.lastEvolve);
-  const html = next.agents.length ? next.agents.map(row).join("") : `<tr><td class="empty" colspan="8">No agents yet</td></tr>`;
+  const html = next.agents.length ? next.agents.map(row).join("") : `<tr><td class="empty" colspan="9">No agents yet</td></tr>`;
   const sig = JSON.stringify(next.agents);
   if (sig === signature || busy) return;
   signature = sig;
@@ -89,7 +89,7 @@ async function refresh() {
   try {
     render(await get<FleetView>("/fleet"));
   } catch {
-    if (!view) setHtml(query("[data-fleet-body]"), `<tr><td class="empty" colspan="8">${UNAVAILABLE}</td></tr>`);
+    if (!view) setHtml(query("[data-fleet-body]"), `<tr><td class="empty" colspan="9">${UNAVAILABLE}</td></tr>`);
   }
 }
 
@@ -188,9 +188,9 @@ export function initFleet() {
     if (skills.length > 6 || skills.some((s) => !/^[a-z0-9][a-z0-9 -]{0,39}$/i.test(s))) return void (formError.textContent = "Skills: up to 6, letters, digits, spaces and hyphens");
     guard(
       async () => {
-        const res = await post<{ name: string; hederaId: string | null }>("/fleet/spawn", { name, prompt, skills });
+        const res = await post<{ name: string; address: string }>("/fleet/spawn", { name, prompt, skills });
         form.reset();
-        query("[data-fleet-note]").textContent = `Spawned ${res.name}${res.hederaId ? ` on account ${res.hederaId}` : ""}. Its ENS name appears after the next sync.`;
+        query("[data-fleet-note]").textContent = `Spawned ${res.name} at ${res.address}. Its ENS name appears after the next sync.`;
       },
       query<HTMLButtonElement>("[data-fleet-spawn]"),
       "Spawning…",

@@ -1,25 +1,25 @@
 <section class="panel" data-panel="ledger" hidden>
   <div>
     <span class="panel__label">Ledger</span>
-    <h1 class="panel__title" tabindex="-1">Agent revenue and costs, on HCS</h1>
+    <h1 class="panel__title" tabindex="-1">Agent revenue and costs, per unit</h1>
   </div>
   <p class="banner market__note" data-ledger-note role="status">Revenue counts only when an outside wallet pays.</p>
   <div class="stats">
     <div class="stat"><span class="panel__label">External revenue</span><span class="stat__value stat__value--sm" data-ledger-ext>—</span><span class="stat__hint">Counts toward net</span></div>
     <div class="stat"><span class="panel__label">Internal revenue</span><span class="stat__value stat__value--sm" data-ledger-int>—</span><span class="stat__hint">Operator wallets, does not count</span></div>
-    <div class="stat"><span class="panel__label">Total costs</span><span class="stat__value stat__value--sm" data-ledger-cost>—</span><span class="stat__hint" data-ledger-cost-hint>Fees, x402 inputs, inference</span></div>
-    <div class="stat"><span class="panel__label">Net</span><span class="stat__value stat__value--sm" data-ledger-net>—</span><span class="stat__hint">External revenue minus costs</span></div>
+    <div class="stat"><span class="panel__label">Total costs</span><span class="stat__value stat__value--sm" data-ledger-cost>—</span><span class="stat__hint" data-ledger-cost-hint>Gas in ETH, inference in USD</span></div>
+    <div class="stat"><span class="panel__label">Net</span><span class="stat__value stat__value--sm" data-ledger-net>—</span><span class="stat__hint">Per unit, never netted across units</span></div>
   </div>
-  <p class="muted" data-ledger-topic></p>
+  <p class="muted" data-ledger-meta></p>
   <div class="table-wrap">
     <table class="data-table data-table--stack">
-      <thead><tr><th>Agent</th><th>External revenue</th><th>Internal revenue</th><th>Costs</th><th>Net</th><th>State</th><th>HBAR balance</th></tr></thead>
-      <tbody data-ledger-agents><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
+      <thead><tr><th>Agent</th><th>External revenue</th><th>Internal revenue</th><th>Costs</th><th>Net per unit</th></tr></thead>
+      <tbody data-ledger-agents><tr><td class="empty" colspan="5">Loading…</td></tr></tbody>
     </table>
   </div>
   <div class="table-wrap">
     <table class="data-table data-table--stack">
-      <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Source</th><th>Amount</th><th>Counterparty</th><th>Links</th></tr></thead>
+      <thead><tr><th>Time</th><th>Agent</th><th>Kind</th><th>Source</th><th>Amount</th><th>Counterparty</th><th>Tx</th></tr></thead>
       <tbody data-ledger-entries><tr><td class="empty" colspan="7">Loading…</td></tr></tbody>
     </table>
   </div>

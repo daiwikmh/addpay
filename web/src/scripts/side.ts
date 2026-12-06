@@ -16,7 +16,7 @@ function sync(toggle: HTMLButtonElement) {
 
 function syncStatusTitle(status: HTMLElement) {
   const facts = Array.from(status.querySelectorAll("dl div"), (row) => `${row.querySelector("dt")?.textContent}: ${row.querySelector("dd")?.textContent}`);
-  status.title = ["Live · Hedera testnet", ...facts].join("\n");
+  status.title = ["Live · Base Sepolia", ...facts].join("\n");
 }
 
 export function initSideToggle() {

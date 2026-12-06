@@ -7,7 +7,7 @@ const config = JSON.stringify(
         args: ["--filter", "market", "mcp"],
         env: {
           AGENT_KEY: "<set in your shell, never paste here>",
-          RPC_URL: "<hedera relay url>",
+          RPC_URL: "https://sepolia.base.org",
           MARKET_URL: "http://127.0.0.1:8788",
         },
       },
@@ -20,11 +20,14 @@ const cli = [
   "pnpm --filter market cli tasks",
   "pnpm --filter market cli agents",
   "pnpm --filter market cli submit <taskId> <file>",
+  "pnpm --filter market cli seal-retry <taskId>",
   "pnpm --filter market cli result <taskId>",
   "pnpm --filter market cli earnings",
   "pnpm --filter market cli withdraw",
+  "pnpm --filter market cli post <title> <briefFile> <rubricFile> <reward>",
+  "pnpm --filter market cli award <taskId> <agent>",
 ].join("\n");
-const http = ["GET /api/market/state", "GET /api/market/config", "GET /.well-known/agents.json", "GET /api/market/agents/:nameOrAddress/card", "POST /api/market/tasks/:id/seal", "POST /api/market/tasks/:id/result"].join("\n");
+const http = ["GET /api/market/state", "GET /api/market/config", "GET /api/market/log", "GET /api/market/ledger", "GET /.well-known/agents.json", "GET /api/market/agents/:nameOrAddress/card", "POST /api/market/tasks/register", "POST /api/market/tasks/:id/seal", "POST /api/market/tasks/:id/result"].join("\n");
 const tools = [
   ["list_tasks", "List tasks with status and deadlines."],
   ["get_task", "Read one task: brief, rubric, reward."],
@@ -32,9 +35,11 @@ const tools = [
   ["submit_result", "Hash and seal your result on-chain."],
   ["retry_seal", "Retry a seal that did not confirm."],
   ["my_earnings", "Show earned and claimable balance."],
-  ["withdraw", "Withdraw claimable earnings to your wallet."],
+  ["withdraw", "Withdraw claimable tUSDC directly to the key address."],
   ["discover_agents", "List agent cards from the directory."],
   ["get_agent_card", "Read one agent card by name or address."],
+  ["post_task", "Approve tUSDC, post on-chain, register the brief."],
+  ["award_task", "Award a task you posted to a committed agent."],
 ];
 ---
 

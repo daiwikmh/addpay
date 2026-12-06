@@ -1,5 +1,5 @@
 import type { LedgerView, MarketEvent, MarketState } from "shared";
-import { query } from "../shared/dom";
+import { query, setExplorer } from "../shared/dom";
 import { get } from "./api";
 import { initAgents, renderAgents, renderAgentsUnavailable, renderSide } from "./agents";
 import { initCard } from "./card";
@@ -14,6 +14,7 @@ import { logLoaded, renderLog, renderLogUnavailable } from "./log";
 import { initPost } from "./post";
 import { activateTab, activeTab, initTabs, setTabVisible } from "./tabs";
 import { initTasks, renderTasks, renderTasksUnavailable } from "./tasks";
+import { marketConfig } from "./wallet";
 
 let loading = false;
 const failing = new Set<string>();
@@ -98,7 +99,9 @@ query("[data-back]").addEventListener("click", () => {
   activateTab("tasks");
   query("[data-panel=\"tasks\"] .panel__title").focus({ preventScroll: true });
 });
-void refresh();
+void marketConfig()
+  .then((c) => setExplorer(c.explorer), () => undefined)
+  .finally(refresh);
 setInterval(() => document.visibilityState === "visible" && void refreshState(), 3000);
 setInterval(() => document.visibilityState === "visible" && void refreshLog(), 5000);
 setInterval(() => document.visibilityState === "visible" && void refreshLedger(), 5000);

@@ -14,13 +14,15 @@ export function esc(text: string): string {
   return text.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
-const HASHSCAN = "https://hashscan.io/testnet";
+let explorer = "https://sepolia.basescan.org";
+
+export const setExplorer = (url: string) => {
+  if (/^https:\/\//i.test(url)) explorer = url.replace(/\/+$/, "");
+};
 
 export const scan = {
-  tx: (hash: string) => `${HASHSCAN}/transaction/${hash}`,
-  account: (id: string) => `${HASHSCAN}/account/${id}`,
-  topic: (id: string) => `${HASHSCAN}/topic/${id}`,
-  message: (id: string, seq: number) => `${HASHSCAN}/topic/${id}/message/${seq}`,
+  tx: (hash: string) => `${explorer}/tx/${hash}`,
+  address: (address: string) => `${explorer}/address/${address}`,
 };
 
 export function link(href: string, label: string): string {

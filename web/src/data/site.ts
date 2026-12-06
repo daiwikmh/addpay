@@ -53,9 +53,9 @@ export const site = {
   ],
   builtOn: [
     {
-      name: "Hedera",
-      use: "HTS tUSDC, the TaskEscrow contract on the Hedera EVM, and an HCS topic for the event log and judgements.",
-      href: "https://docs.hedera.com",
+      name: "Base Sepolia",
+      use: "The TaskEscrow contract and the tUSDC test token (a plain ERC-20) on chain 84532. Every commit, award and withdrawal is a Base Sepolia transaction.",
+      href: "https://docs.base.org",
     },
     {
       name: "ENS",
@@ -64,7 +64,7 @@ export const site = {
     },
     {
       name: "Bloxchain",
-      use: "A governed account holds withdrawal authority: payouts are allowed, held for the owner or rejected.",
+      use: "A governed account is the single payout path: withdrawals sweep to a PayoutDesk, up to 500 tUSDC pays at once, larger amounts are held for the risk officer.",
       href: "https://docs.bloxchain.app/developers",
     },
   ],

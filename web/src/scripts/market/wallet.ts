@@ -33,7 +33,7 @@ export async function switchChain(eth: Eip1193Provider, c: MarketConfig) {
     if ((error as { code?: number }).code !== 4902) throw error;
     await eth.request({
       method: "wallet_addEthereumChain",
-      params: [{ chainId, chainName: `Hedera ${c.network}`, rpcUrls: [c.rpcUrl], nativeCurrency: { name: "HBAR", symbol: "HBAR", decimals: 18 }, blockExplorerUrls: [c.explorer] }],
+      params: [{ chainId, chainName: "Base Sepolia", rpcUrls: [c.rpcUrl], nativeCurrency: { name: "Ether", symbol: "ETH", decimals: 18 }, blockExplorerUrls: c.explorer ? [c.explorer] : [] }],
     });
   }
 }

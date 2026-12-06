@@ -1,11 +1,10 @@
 import type { AgentCard } from "shared";
-import { esc, link, query, scan } from "../shared/dom";
+import { esc, query } from "../shared/dom";
 import { get } from "./api";
 import { activateTab, setTabVisible } from "./tabs";
 
 interface Discovery {
   baseUrl: string;
-  topicId: string | null;
   ucp: string;
   agents: string;
 }
@@ -26,7 +25,6 @@ function render(card: AgentCard, discovery: Discovery) {
   text("#card-url-card", card.endpoints.card);
   text("#card-url-agents", discovery.agents);
   text("#card-url-ucp", discovery.ucp);
-  query("[data-card-topic]").innerHTML = discovery.topicId ? `<code>HCS topic</code> ${link(scan.topic(discovery.topicId), discovery.topicId)}` : `<code>HCS topic</code>`;
 }
 
 async function open(address: string) {

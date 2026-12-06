@@ -81,7 +81,7 @@ async function postWithWallet(form: HTMLFormElement) {
   mark("connect", "done", `Connected ${short(account, 6, 4)}`);
   mark("network", "active", `Switching to chain ${config.chainId}…`);
   await switchChain(eth, config);
-  mark("network", "done", `Hedera ${config.network} (chain ${config.chainId})`);
+  mark("network", "done", `Base Sepolia (chain ${config.chainId})`);
   const signer = await new BrowserProvider(eth).getSigner();
   const units = parseUnits(reward.toFixed(config.tokenDecimals), config.tokenDecimals);
   mark("approve", "active", "Confirm the approval in your wallet…");

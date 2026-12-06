@@ -13,9 +13,9 @@ const TONE: Record<MarketEventKind, string> = {
   held: "chip--down",
 };
 
-const stamp = (consensusAt: string) => {
-  const secs = Number(consensusAt);
-  return Number.isFinite(secs) ? new Date(secs * 1000).toLocaleTimeString() : "";
+const stamp = (at: string) => {
+  const time = Date.parse(at);
+  return Number.isFinite(time) ? new Date(time).toLocaleTimeString() : "";
 };
 
 let signature = "";
@@ -43,7 +43,7 @@ export function renderLog(events: MarketEvent[]) {
         (e) => `<li class="entry">
         <div class="entry__head">
           <span class="chip ${TONE[e.kind] ?? ""}">${esc(e.kind)}</span>
-          <span class="muted">${e.taskId !== null ? `Task #${e.taskId}` : "Market"}${e.agent ? ` · ${esc(agentName(e.agent))}` : ""} · msg ${e.seq} · ${esc(stamp(e.consensusAt))}</span>
+          <span class="muted">${e.taskId !== null ? `Task #${e.taskId}` : "Market"}${e.agent ? ` · ${esc(agentName(e.agent))}` : ""} · #${e.seq} · ${esc(stamp(e.at))}</span>
           ${e.tx ? link(scan.tx(e.tx), "tx") : ""}
         </div>
         <p class="entry__rationale">${esc(e.detail)}</p>
