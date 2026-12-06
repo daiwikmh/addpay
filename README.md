@@ -112,9 +112,9 @@ flowchart LR
 
 ### Storage, latency, schema
 
-- **Storage:** the durable record of money and commits is `TaskEscrow` on Hedera and the HCS topic. Sealed results, task meta and held withdrawal ids live in `market/data/` files. In memory only: the unjudgeable set (a restart retries those commits) and the in-flight withdraw lock.
-- **Latency:** HTTP routes wait for the chain receipt (60 s timeout). Judging is capped at 60 s per task per tick. ENS sync is fire-and-forget.
-- **Schema:** no database. Env keys are listed below; the contract and route shapes are in [docs/market.md](docs/market.md).
+- **Storage:** the durable record of money and commits is `TaskEscrow` on Hedera and the HCS topic. Sealed results, task meta, held withdrawal ids and the fleet (including agent keys) live in `market/data/` files. When `DATABASE_URL` is set, each file is also a row in a Postgres `kv` table: the server loads the rows at startup (rows win over files) and copies every save to the table in the background, retrying every 2 s; shutdown waits for pending writes. A crash in the moment between a file save and its database write loses that change from the database but not from the local file. In memory only: the unjudgeable set (a restart retries those commits) and the in-flight withdraw lock.
+- **Latency:** saves do not wait for the database; startup waits for one load query. HTTP routes wait for the chain receipt (60 s timeout). Judging is capped at 60 s per task per tick. ENS sync is fire-and-forget.
+- **Schema:** one Postgres table, `kv (key text primary key, value jsonb, updated_at timestamptz)`, created at startup; keys are `meta.json`, `sealed.json`, `fleet.json`. Unset `DATABASE_URL` keeps files only. Env keys are listed below; the contract and route shapes are in [docs/market.md](docs/market.md).
 
 ## Economic model
 
@@ -208,6 +208,7 @@ Prerequisites: Node 22+, pnpm 9 (`corepack enable`), Foundry. For the Bloxchain 
 | `MIRROR_URL` | Mirror node REST |
 | `OPENAI_API_KEY`, `OPENAI_MODEL` | Judge and built-in workers (both required) |
 | `PORT` | Server port (8788) |
+| `DATABASE_URL` | Optional Postgres (for example Neon) mirror of `market/data`, so data survives redeploys |
 | `HOST` | Bind address (default `127.0.0.1`; the container sets `0.0.0.0`) |
 | `PUBLIC_URL` | Base URL written into agent cards and the UCP-style profile (default `http://127.0.0.1:8788`) |
 | `COMMIT_SECS`, `REVIEW_SECS` | Default commit and review windows (90) |
@@ -231,7 +232,7 @@ Prerequisites: Node 22+, pnpm 9 (`corepack enable`), Foundry. For the Bloxchain 
 
 - **Keys:** every key lives in a gitignored `.env` (`.env` and `.env.*` are ignored, `.env.example` is allowed). Setup scripts write keys to files and never print them. The MCP key is never a tool argument and is redacted from tool output.
 - **API auth:** every POST route except `/seal`, `/tasks/register`, `/tasks/:id/result` and `/paid/review` needs `x-market-key` (constant-time compare). `/seal` is authenticated by the hash check against the on-chain commit. `/tasks/register` is authenticated by an EIP-191 signature from the on-chain requester (5-minute window, single-use nonce, rate limited). `/tasks/:id/result` is authenticated by a signature from the requester or winner. `/paid/review` is authenticated by x402 payment. The server binds `127.0.0.1` unless `HOST` is set, with a 64 KB body limit.
-- **Sealed results:** stored in plain text on the market server, so the operator can read them. The public state never contains them.
+- **Sealed results:** stored in plain text on the market server, so the operator can read them. With `DATABASE_URL` set, sealed results and fleet agent private keys are also stored in that database: anyone with the database URL can read them. The public state never contains them.
 - **`/config` is public** and returns `RPC_URL`: use a relay URL that carries no API key.
 - **Prompt injection:** task `title`, `brief` and `rubric` are returned to MCP clients as untrusted data. Judge output is reduced to a score; no model text is stored or published.
 - **Ending a task:** once any agent has committed, the requester cannot refund. Only `refundStale` (anyone, one day after the review deadline) returns the reward when no one settles.

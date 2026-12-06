@@ -85,7 +85,7 @@ Tasks without a matching `meta` entry (missing, or `specHash` mismatch) are igno
 
 Built-in worker agents `atlas`, `birch`, `cobalt` (one key each) answer every new task with the OpenAI API using different system prompts, commit, then seal. A tick loop (5 s) moves tasks: judge after commit deadline, arbitrate after review deadline, refund empty tasks.
 
-Sealed results live in `market/data/sealed.json` (gitignored). `/state` never returns a result. After payment the winning result is delivered only through the signed `/tasks/:id/result` route (requester or winner) or to the operator key. The award route also returns it, because that route needs the operator key.
+Sealed results live in `market/data/sealed.json` (gitignored), mirrored to the Postgres `kv` table when `DATABASE_URL` is set (see `market/src/store.ts`). `/state` never returns a result. After payment the winning result is delivered only through the signed `/tasks/:id/result` route (requester or winner) or to the operator key. The award route also returns it, because that route needs the operator key.
 
 CLI `market/cli.ts` (`pnpm --filter market cli <cmd>`), key from `AGENT_KEY` env:
 `tasks` · `agents` · `submit <taskId> <file>` (salt, saves `{result,salt}` to `market/data/cli-<task>-<agent>.json`, commit tx, then `/seal`) · `seal-retry <taskId>` (re-posts the saved seal) · `result <taskId>` (signs with `AGENT_KEY` and prints the paid result if that address is the requester or winner) · `earnings` · `withdraw`.
